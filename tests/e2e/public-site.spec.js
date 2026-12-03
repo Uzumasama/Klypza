@@ -39,7 +39,7 @@ test.describe('Klypza public website', () => {
   test('legacy /index.html path redirects to the canonical homepage instead of serving the stale asset', async ({ request }) => {
     const response = await request.get('/index.html', { maxRedirects: 0 });
     expect(response.status()).toBe(301);
-    expect(response.headers().location).toBe('https://klypza.web.id/');
+    expect(response.headers().location).toBe(new URL('/', process.env.BASE_URL || 'https://klypza.web.id').toString());
   });
 
   test('homepage contains no third-party advertising scripts or ad placeholders', async ({ page }) => {
@@ -118,6 +118,34 @@ test.describe('Klypza public website', () => {
     await expect(page.locator('#dashboardCard')).toBeHidden();
   });
 
+
+  test('dashboard tabs synchronize the URL and browser history', async ({ page }) => {
+    await page.goto('/dashboard');
+    await page.locator('#accountMenuToggle').click();
+    await page.locator('#dashboardCard .profile-tab[data-panel="profile"]').click();
+    await expect(page).toHaveURL(/\/dashboard#profile$/);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page.locator('#overviewPanel')).toBeVisible();
+  });
+
+  test('expired trial shows an explicit status instead of a misleading zero quota', async ({ page }) => {
+    const expiredAccount = {
+      user: { id: 'e2e-user', email: 'expired@example.invalid', name: 'Expired Trial', credits: 0, plan: 'free', emailVerified: true, createdAt: '2026-11-01T00:00:00.000Z' },
+      plan: 'free',
+      trial: { status: 'expired', startsAt: '2026-11-01T00:00:00.000Z', endsAt: '2026-11-08T00:00:00.000Z', daysRemaining: 0 },
+      access: { canDownload: false, trialExpired: true },
+      quota: { dailyLimit: 0, maxBatch: 0, usedToday: 0, remaining: 0, resetsAt: '00:00 UTC' },
+      downloads: [],
+      transactions: [],
+      subscription: null,
+    };
+    await page.route('**/api/account', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(expiredAccount) }));
+    await page.goto('/dashboard');
+    await expect(page.locator('#dashCredits')).toHaveText('Trial expired');
+    await expect(page.locator('#dashQuotaText')).toContainText('trial has ended');
+    await expect(page.locator('#dashBatchText')).toHaveText('Upgrade required');
+  });
 
   test('dashboard layout uses a full-width header and readable tablet columns', async ({ page }) => {
     for (const viewport of [{ width: 959, height: 1600 }, { width: 768, height: 1024 }, { width: 390, height: 844 }]) {

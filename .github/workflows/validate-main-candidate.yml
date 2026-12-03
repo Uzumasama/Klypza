@@ -93,6 +93,8 @@ jobs:
         run: npm install --no-save --no-package-lock @playwright/test
       - name: Install Chromium for dashboard browser test
         run: npx playwright install --with-deps chromium
+      - name: Initialize isolated local D1 schema for API smoke tests
+        run: npx --yes wrangler@4.162.0 d1 execute klypza_accounts --local --file=tests/fixtures/d1-schema.sql
       - name: Start local production-candidate Worker
         run: |
           (npx --yes wrangler@4.162.0 dev --local --port 8787 --ip 127.0.0.1 > /tmp/klypza-worker-preview.log 2>&1 & echo $! > /tmp/klypza-worker-preview.pid)
@@ -105,9 +107,9 @@ jobs:
           done
           cat /tmp/klypza-worker-preview.log
           exit 1
-      - name: Run dashboard responsive layout browser test
+      - name: Run full Playwright end-to-end suite on desktop and mobile Chromium
         env:
           BASE_URL: http://127.0.0.1:8787
-        run: npx playwright test -g "dashboard menu is full-width above content on desktop, tablet, and mobile" --project=chromium
+        run: npx playwright test --project=chromium --project=mobile-chromium
       - name: Validate Wrangler production build without deploying
         run: npx --yes wrangler@4.162.0 deploy --dry-run --outdir /tmp/klypza-production-candidate
