@@ -42,7 +42,10 @@ function appPageHtml(path) {
     // initializer fails, and is installed after the dashboard markup has been parsed.
     const tabController = `<script>
 (function () {
-  function initialPanel() {\n    var value = String(window.location.hash || '').replace(/^#/, '').toLowerCase();\n    return ['overview', 'profile', 'plans'].indexOf(value) >= 0 ? value : 'overview';\n  }\n  function showKlypzaPanel(target, updateUrl) {
+  function initialPanel() {
+    var value = String(window.location.hash || '').replace(/^#/, '').toLowerCase();
+    return ['overview', 'profile', 'plans'].indexOf(value) >= 0 ? value : 'overview';
+  }\n  function showKlypzaPanel(target, updateUrl) {
     var ids = { overview: 'overviewPanel', profile: 'profilePanel', plans: 'plansPanel' };
     if (!Object.prototype.hasOwnProperty.call(ids, target)) return;
     Object.keys(ids).forEach(function (key) {
@@ -294,8 +297,13 @@ const checkoutReturnController = `<script>
 (function () {
   var params = new URLSearchParams(window.location.search);
   if (params.get('payment') !== 'processing') return;
-  var notice = document.getElementById('membershipNotice');
-  if (notice) notice.textContent = 'Your payment is being verified by Paddle. This page will update automatically.';
+  var notices = [document.getElementById('membershipNotice'), document.getElementById('trialNoticeText')].filter(Boolean);
+  function setNotice(message) {
+    notices.forEach(function (node) { node.textContent = message; });
+    var trialNotice = document.getElementById('trialNotice');
+    if (trialNotice && notices.some(function (node) { return node.id === 'trialNoticeText'; })) trialNotice.hidden = false;
+  }
+  setNotice('Your payment is being verified by Paddle. This page will update automatically.');
   var attempts = 0, timer = null;
   async function checkPaymentStatus() {
     attempts += 1;
@@ -312,7 +320,8 @@ const checkoutReturnController = `<script>
         cleanParams.delete('payment');
         var cleanUrl = window.location.pathname + (cleanParams.toString() ? '?' + cleanParams.toString() : '') + window.location.hash;
         window.history.replaceState(window.history.state, '', cleanUrl);
-        window.location.reload();
+        setNotice('Payment confirmed. Your ' + String(sub.plan || 'paid') + ' subscription is active. Updating your dashboard…');
+        window.setTimeout(function () { window.location.reload(); }, 900);
         return;
       }
     } catch (error) {
@@ -320,7 +329,7 @@ const checkoutReturnController = `<script>
     }
     if (attempts >= 12) {
       if (timer) window.clearInterval(timer);
-      if (notice) notice.textContent = 'Paddle is still confirming your payment. Your plan activates only after verification. Refresh this page shortly.';
+      setNotice('Paddle is still confirming your payment. Your plan activates only after verification. Refresh this page shortly.');
     }
   }
   checkPaymentStatus();

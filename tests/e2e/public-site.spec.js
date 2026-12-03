@@ -123,9 +123,9 @@ test.describe('Klypza public website', () => {
     await page.goto('/dashboard');
     await page.locator('#accountMenuToggle').click();
     await page.locator('#dashboardCard .profile-tab[data-panel="profile"]').click();
-    await expect(page).toHaveURL(/\\/dashboard#profile$/);
+    await expect(page).toHaveURL(/\/dashboard#profile$/);
     await page.goBack();
-    await expect(page).toHaveURL(/\\/dashboard$/);
+    await expect(page).toHaveURL(/\/dashboard$/);
     await expect(page.locator('#overviewPanel')).toBeVisible();
   });
 
