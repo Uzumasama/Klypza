@@ -93,6 +93,21 @@ jobs:
         run: npm install --no-save --no-package-lock @playwright/test
       - name: Install Chromium for dashboard browser test
         run: npx playwright install --with-deps chromium
+      - name: Initialize isolated local D1 schema for API smoke tests
+        run: |
+          cat > /tmp/klypza-e2e-schema.sql <<'SQL'
+          CREATE TABLE IF NOT EXISTS users (
+            id TEXT PRIMARY KEY,
+            email TEXT NOT NULL UNIQUE,
+            display_name TEXT,
+            password_hash TEXT,
+            password_salt TEXT,
+            credits INTEGER NOT NULL DEFAULT 0,
+            plan TEXT NOT NULL DEFAULT 'free',
+            email_verified INTEGER NOT NULL DEFAULT 0
+          );
+          SQL
+          npx --yes wrangler@4.162.0 d1 execute klypza_accounts --local --file=/tmp/klypza-e2e-schema.sql
       - name: Start local production-candidate Worker
         run: |
           (npx --yes wrangler@4.162.0 dev --local --port 8787 --ip 127.0.0.1 > /tmp/klypza-worker-preview.log 2>&1 & echo $! > /tmp/klypza-worker-preview.pid)
