@@ -105,9 +105,9 @@ jobs:
           done
           cat /tmp/klypza-worker-preview.log
           exit 1
-      - name: Run dashboard responsive layout browser test
+      - name: Run full Playwright end-to-end suite on desktop and mobile Chromium
         env:
           BASE_URL: http://127.0.0.1:8787
-        run: npx playwright test -g "dashboard menu is full-width above content on desktop, tablet, and mobile" --project=chromium
+        run: npx playwright test --project=chromium --project=mobile-chromium
       - name: Validate Wrangler production build without deploying
         run: npx --yes wrangler@4.162.0 deploy --dry-run --outdir /tmp/klypza-production-candidate
