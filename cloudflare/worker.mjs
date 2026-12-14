@@ -1293,6 +1293,20 @@ async function handleCancelDownload(request,env){
  return json({error:'not_cancellable',status:current.status,message:'This task has already started, completed, or expired.'},409);
 }
 
+// Preview GETs can recover from one gateway failure within the original time budget.
+export async function fetchSaveApiPreview(url, key) {
+  const options = {
+    headers: { authorization: `Bearer ${key}`, accept: 'application/json' },
+    signal: AbortSignal.timeout(25000),
+  };
+  const response = await fetch(url, options);
+  if (![502, 503, 504].includes(response.status) || response.headers.has('Retry-After')) {
+    return response;
+  }
+  await response.body?.cancel();
+  return fetch(url, options);
+}
+
 async function handleDownload(url, env, request) {
   let user=await getSessionUser(request,env);
   if(!user)return json({error:'login_required',message:'Create a free account or log in to use Klypza downloads.'},401);
@@ -1339,13 +1353,7 @@ async function handleDownload(url, env, request) {
 
   let res;
   try {
-    res = await fetch(api, {
-      headers: {
-        authorization: `Bearer ${env.SAVEAPI_KEY}`,
-        accept: 'application/json',
-      },
-      signal: AbortSignal.timeout(25000),
-    });
+    res = await fetchSaveApiPreview(api, env.SAVEAPI_KEY);
   } catch {
     await cancelPendingDownload(user,env,reservationId);
     return json({ error: 'upstream_timeout', message: 'SaveAPI did not respond. Please try again shortly.' }, 504);
@@ -1420,10 +1428,7 @@ async function handleYouTubeInfo(parsed, env, user, batchId, reservationId) {
   api.searchParams.set('url', parsed.href);
   let res;
   try {
-    res = await fetch(api, {
-      headers: { authorization: `Bearer ${env.SAVEAPI_KEY}`, accept: 'application/json' },
-      signal: AbortSignal.timeout(25000),
-    });
+    res = await fetchSaveApiPreview(api, env.SAVEAPI_KEY);
   } catch {
     await cancelPendingDownload(user,env,reservationId);
     return json({ error: 'upstream_timeout', message: 'SaveAPI did not respond. Please try again shortly.' }, 504);
@@ -1789,4 +1794,4 @@ export function isPrivateHost(h) {
   if (h.includes(':') || (h.startsWith('[') && h.endsWith(']'))) return true;
   return false;
 }
-
+
