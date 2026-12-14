@@ -1104,10 +1104,39 @@ export function expiredPaidHistoryCutoff(subscription,now=Date.now()){
   return new Date(end).toISOString();
 }
 
-async function purgeExpiredPaidHistory(env){
+export async function purgeExpiredPaidHistory(env){
   if(!env.KLYPZA_DB)return;
   const now=new Date().toISOString();
-  const rows=await env.KLYPZA_DB.prepare("SELECT s.user_id,MAX(s.current_period_end) AS current_period_end,MAX(s.status) AS status FROM subscriptions s WHERE s.provider='paddle' AND s.current_period_end IS NOT NULL AND lower(s.status) IN ('active','canceled','cancelled','paused','past_due','expired','ended','inactive') AND date(s.current_period_end,'+1 day')<=date(?) AND NOT EXISTS(SELECT 1 FROM subscriptions a WHERE a.user_id=s.user_id AND a.provider='paddle' AND a.id<>s.id AND lower(a.status) IN ('active','trialing','past_due') AND (a.current_period_end IS NULL OR datetime(a.current_period_end)>datetime(?))) GROUP BY s.user_id ORDER BY MAX(s.current_period_end) ASC LIMIT 100").bind(now,now).all();
+  const rows = await env.KLYPZA_DB.prepare(`
+    WITH expired_accounts AS (
+      SELECT s.user_id, MAX(s.current_period_end) AS current_period_end, MAX(s.status) AS status
+      FROM subscriptions s
+      WHERE s.provider='paddle'
+        AND s.current_period_end IS NOT NULL
+        AND lower(s.status) IN ('active','canceled','cancelled','paused','past_due','expired','ended','inactive')
+        AND date(s.current_period_end,'+1 day')<=date(?)
+        AND NOT EXISTS (
+          SELECT 1 FROM subscriptions a
+          WHERE a.user_id=s.user_id AND a.provider='paddle' AND a.id<>s.id
+            AND lower(a.status) IN ('active','trialing','past_due')
+            AND (a.current_period_end IS NULL OR datetime(a.current_period_end)>datetime(?))
+        )
+      GROUP BY s.user_id
+    )
+    SELECT e.user_id, e.current_period_end, e.status
+    FROM expired_accounts e
+    WHERE EXISTS (SELECT 1 FROM downloads d WHERE d.user_id=e.user_id AND datetime(d.created_at)<=datetime(e.current_period_end))
+       OR EXISTS (SELECT 1 FROM credit_transactions c WHERE c.user_id=e.user_id AND datetime(c.created_at)<=datetime(e.current_period_end))
+       OR EXISTS (SELECT 1 FROM usage_events u WHERE u.user_id=e.user_id AND u.usage_date<=date(e.current_period_end))
+       OR EXISTS (
+         SELECT 1 FROM download_batches b
+         WHERE b.user_id=e.user_id AND datetime(b.created_at)<=datetime(e.current_period_end)
+           AND NOT EXISTS (SELECT 1 FROM pending_downloads p WHERE p.batch_id=b.id)
+           AND NOT EXISTS (SELECT 1 FROM usage_events u WHERE u.batch_id=b.id)
+       )
+    ORDER BY e.current_period_end ASC, e.user_id ASC
+    LIMIT 100
+  `).bind(now, now).all();
   for(const row of rows.results||[]){
     const cutoff=expiredPaidHistoryCutoff({provider:'paddle',status:row.status,current_period_end:row.current_period_end});
     if(!cutoff)continue;
