@@ -1203,12 +1203,6 @@ export default {
       let pageHtml = appPageHtml(url.pathname);
       return new Response(pageHtml,{headers:securityHeaders({'content-type':'text/html; charset=utf-8','cache-control':'no-cache'})});
     }
-    if (url.pathname === '/brand-icon.webp' || url.pathname === '/brand-wordmark.webp' || url.pathname === '/footer-wordmark-white.webp') {
-      const assetName = url.pathname.slice(1);
-      const asset = await fetch('https://raw.githubusercontent.com/Uzumasama/Klypza/main/public/' + assetName, { cf: { cacheTtl: 86400 } });
-      if (!asset.ok) return new Response('Brand asset unavailable', { status: 404 });
-      return new Response(asset.body, { headers: securityHeaders({ 'content-type': 'image/webp', 'cache-control': 'public,max-age=86400' }) });
-    }
     if (url.pathname === '/hero-wordmark-v2.svg') return new Response(`<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="620" height="124" viewBox="0 0 620 124" role="img" aria-labelledby="title desc">
 <title id="title">Klypza</title><desc id="desc">Original Klypza download emblem followed by the white wordmark with a blue violet accent on the K</desc>
