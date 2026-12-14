@@ -78,3 +78,30 @@ test('deduplicates links and saves a video after a transient network failure', a
   expect(download.suggestedFilename()).toBe('example.mp4');
   expect(await download.failure()).toBeNull();
 });
+
+test('honors a long HTTP-date Retry-After without submitting the remaining links', async ({ page }) => {
+  let starts = 0;
+  let lookups = 0;
+  await page.route('**/api/batch/start', route => {
+    starts++;
+    return route.fulfill({ json: { batchId: 'fixture', maxBatch: 5 } });
+  });
+  await page.route('**/api/download?*', route => {
+    lookups++;
+    return route.fulfill({
+      status: 429,
+      headers: { 'Retry-After': new Date(Date.now() + 120000).toUTCString() },
+      json: { error: 'rate_limited' },
+    });
+  });
+  const links = link + '\n' + link.replace('abcdefghijk', 'zyxwvutsrqp');
+  await page.locator('#profileUrl').fill(links);
+  await page.locator('#btnSubmit').click();
+  await expect(page.locator('#statusText')).toHaveText('Batch paused');
+  await expect(page.locator('#statusSub')).toContainText(/ (?:11[0-9]|120) seconds/);
+  await expect(page.locator('#profileUrl')).toHaveValue(links);
+  await page.locator('#btnSubmit').click();
+  await expect(page.locator('#statusText')).toHaveText('Video service is busy');
+  expect(starts).toBe(1);
+  expect(lookups).toBe(1);
+});
