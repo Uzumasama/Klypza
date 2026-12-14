@@ -1385,14 +1385,14 @@ async function handleDownload(url, env, request) {
   let text;
   try { text = await res.text(); } catch {
     await cancelPendingDownload(user,env,reservationId);
-    return json({ error: 'bad_response', message: 'SaveAPI returned an unreadable response.' }, 502);
+    return unreadableSaveApiPreview(res);
   }
   let data = null;
   try { data = JSON.parse(text); } catch { /* bukan JSON */ }
 
   if (!data || typeof data !== 'object') {
     await cancelPendingDownload(user,env,reservationId);
-    return json({ error: 'bad_response', message: 'SaveAPI returned an unreadable response.' }, 502);
+    return unreadableSaveApiPreview(res);
   }
   const apiErrorCode = data.error && data.error.code ? String(data.error.code) : '';
   if (!res.ok || data.success === false) {
@@ -1460,11 +1460,11 @@ async function handleYouTubeInfo(parsed, env, user, batchId, reservationId) {
   let data;
   try { data = await res.json(); } catch {
     await cancelPendingDownload(user,env,reservationId);
-    return json({ error: 'bad_response', message: 'SaveAPI returned an unreadable response.' }, 502);
+    return unreadableSaveApiPreview(res);
   }
   if (!data || typeof data !== 'object') {
     await cancelPendingDownload(user,env,reservationId);
-    return json({ error: 'bad_response', message: 'SaveAPI returned an unreadable response.' }, 502);
+    return unreadableSaveApiPreview(res);
   }
   if (!res.ok || data.success === false) { await cancelPendingDownload(user,env,reservationId); return saveApiError(data, res.status, res.headers.get('Retry-After')); }
 
@@ -1510,6 +1510,17 @@ async function handleYouTubeInfo(parsed, env, user, batchId, reservationId) {
   if (!items.length) return json({ error: 'no_video', message: 'No supported YouTube video qualities were found.' }, 422);
   items.sort((a, b) => parseInt(b.quality, 10) - parseInt(a.quality, 10));
   const used=Number((await env.KLYPZA_DB.prepare('SELECT COUNT(*) AS used FROM usage_events WHERE user_id=? AND usage_date=?').bind(user.id,utcDate()).first())?.used||0);return json({platform:'YouTube',title,author,items,credits_remaining:Math.max(0,planLimits(user.plan).daily-used)});
+}
+
+export function unreadableSaveApiPreview(response) {
+  if (response.status === 429) {
+    const retryAfter = response.headers.get('Retry-After');
+    if (retryAfter && retryAfter.trim()) {
+      return saveApiError({ error: { code: 'RATE_LIMITED' } }, 429, retryAfter);
+    }
+    return saveApiError(null, 429);
+  }
+  return json({ error: 'bad_response', message: 'SaveAPI returned an unreadable response.' }, 502);
 }
 
 function saveApiError(data, upstreamStatus, retryAfter = null) {
