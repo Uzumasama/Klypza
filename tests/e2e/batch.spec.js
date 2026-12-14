@@ -105,3 +105,42 @@ test('honors a long HTTP-date Retry-After without submitting the remaining links
   expect(starts).toBe(1);
   expect(lookups).toBe(1);
 });
+
+test('ZIP can be retried if the library loads without initializing', async ({ page }) => {
+  let libraryRequests = 0;
+  let fileRequests = 0;
+  await page.route('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js', route => {
+    libraryRequests++;
+    return route.fulfill({
+      contentType: 'application/javascript',
+      body: libraryRequests === 1 ? '/* empty library response */' : `
+        window.JSZip = class {
+          file() {}
+          generateAsync() { return Promise.resolve(new Blob(['mock zip'])); }
+        };
+      `,
+    });
+  });
+  await page.route('**/api/batch/start', route => route.fulfill({ json: { batchId: 'fixture', maxBatch: 5 } }));
+  await page.route('**/api/download?*', route => route.fulfill({ json: {
+    platform: 'YouTube', title: 'Example',
+    items: [{ type: 'video', completionId: 'zip-one', quality: '720p', ext: 'mp4', file: '/zip-sample.mp4', name: 'example.mp4' }],
+  } }));
+  await page.route('**/zip-sample.mp4', route => {
+    fileRequests++;
+    return route.fulfill({ contentType: 'video/mp4', body: 'sample' });
+  });
+  await page.locator('#profileUrl').fill(link);
+  await page.locator('#btnSubmit').click();
+  const zip = page.getByRole('button', { name: 'Download 720p ZIP 1' });
+  await zip.click();
+  await expect(page.getByText('The ZIP library could not be initialized. Try again.')).toBeVisible();
+  expect(fileRequests).toBe(0);
+  const saved = page.waitForEvent('download');
+  await zip.click();
+  const download = await saved;
+  expect(download.suggestedFilename()).toBe('Klypza_720p_batch_1.zip');
+  expect(await download.failure()).toBeNull();
+  expect(libraryRequests).toBe(2);
+  expect(fileRequests).toBe(1);
+});
