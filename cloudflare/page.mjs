@@ -893,19 +893,20 @@ body{background:#f8f9ff;color:#111936}.site-header{background:rgba(255,255,255,.
       <div id="configBanner" class="banner warn" role="status" hidden></div>
       <div class="platform-grid" id="platformGrid" role="group" aria-label="Choose a video platform"></div>
       <label class="field-label" for="profileUrl">Video URLs <span style="font-weight:500;color:#64708a">(one link per line)</span></label>
-      <textarea id="profileUrl" class="input-field" rows="4" spellcheck="false" autocapitalize="off" autocomplete="off" inputmode="url" aria-describedby="linkHelp" placeholder="https://www.tiktok.com/@username/video/1234567890"></textarea>
+      <textarea id="profileUrl" class="input-field" rows="4" spellcheck="false" autocapitalize="off" autocomplete="off" inputmode="url" aria-describedby="linkHelp batchHint" placeholder="https://www.tiktok.com/@username/video/1234567890"></textarea>
       <div class="input-hint" id="linkHelp">
         <span id="linkCount" aria-live="polite">0 links</span>
         <span>Use public video post links, not profile URLs.</span>
       </div>
+      <p id="batchHint" role="status" style="color:#a33122;font-size:.9rem;margin:8px 0" hidden></p>
       <div class="options-row">
         <label class="check" for="noWatermark">
           <input type="checkbox" id="noWatermark" checked>
           <span><b>Prefer watermark-free video</b><br><span style="color:#64708a;font-size:.82rem">When a clean version is available</span></span>
         </label>
         <label class="select-wrap" for="batchSize">
-          <span>Videos per ZIP batch</span>
-          <select id="batchSize" aria-label="Videos per ZIP batch">
+          <span>Videos per batch</span>
+          <select id="batchSize" aria-label="Videos per batch">
             <option value="5" selected>5</option><option value="10" disabled>10 videos 🔒 — Standard</option><option value="15" disabled>15 videos 🔒 — Standard</option><option value="20" disabled>20 videos 🔒 — Premium</option><option value="25" disabled>25 videos 🔒 — Premium</option>
           </select>
         </label>
@@ -970,7 +971,6 @@ body{background:#f8f9ff;color:#111936}.site-header{background:rgba(255,255,255,.
     } catch (_) { return null; }
   };
 
-  var MAX_LINKS = 5;
   var PLATFORMS = [
     { name: 'TikTok', icon: 'fa-brands fa-tiktok', label: 'TikTok', hosts: ['tiktok.com'], example: 'https://www.tiktok.com/@username/video/1234567890' },
     { name: 'Instagram', icon: 'fa-brands fa-instagram', label: 'Instagram Reels', hosts: ['instagram.com', 'instagr.am'], example: 'https://www.instagram.com/reel/AbCdEfGhIjK/' },
@@ -1023,12 +1023,21 @@ body{background:#f8f9ff;color:#111936}.site-header{background:rgba(255,255,255,.
   function updateCount() {
     var n = parseLinks(els.input.value).length;
     var selected = Number(els.size && els.size.value || 5);
-    els.count.textContent = n + ' link' + (n === 1 ? '' : 's') + (n > selected ? ' (' + selected + ' per batch)' : '');
+    var excess = n - selected;
+    els.count.textContent = n + ' / ' + selected + ' links';
+    els.input.setAttribute('aria-invalid', String(excess > 0));
+    var hint = $('batchHint');
+    hint.hidden = excess <= 0;
+    hint.textContent = excess > 0
+      ? 'Move ' + excess + (excess === 1 ? ' link' : ' links') + ' to another batch' +
+        (selected < state.maxBatch ? ' or select a larger batch.' : '.')
+      : '';
+    return excess <= 0;
   }
   window.klypzaSetPlanLimits = function (plan) {
     var tier = String(plan || 'free').toLowerCase();
     var unlocked = tier === 'premium' ? [5,10,15,20,25] : tier === 'standard' ? [5,10,15] : [5];
-    state.plan = tier; state.maxBatch = unlocked[unlocked.length - 1]; MAX_LINKS = state.maxBatch;
+    state.plan = tier; state.maxBatch = unlocked[unlocked.length - 1];
     if (els.size) { var current=Number(els.size.value||5); els.size.innerHTML=''; [5,10,15,20,25].forEach(function(v){var open=unlocked.indexOf(v)!==-1;var suffix=v<=5?'':(v<=15?' — Standard':' — Premium');var opt=el('option',{value:String(v),text:String(v)+' videos'+(open?'':' 🔒'+suffix)});if(!open)opt.disabled=true;els.size.appendChild(opt);});els.size.value=unlocked.indexOf(current)!==-1?String(current):'5'; }
     updateCount();
   };
@@ -1068,12 +1077,9 @@ body{background:#f8f9ff;color:#111936}.site-header{background:rgba(255,255,255,.
   });
   setPlatform('All');
   els.noWm.addEventListener('change', renderResults);
-  els.size.addEventListener('change', renderResults);
+  els.size.addEventListener('change', function () { updateCount(); renderResults(); });
   // Klypza multiline paste formatter: place each pasted URL on its own line.
   els.input.addEventListener('input', function () {
-    // Normalize pasted or inserted concatenated URLs into actual textarea lines.
-    var normalized = String(this.value || '').replace(/\s*(https?:\/\/)/gi, '\n$1').replace(/^\s+|\s+$/g, '').replace(/\n+/g, '\n');
-    if (normalized !== this.value) { var caret = this.selectionStart; this.value = normalized; this.setSelectionRange(Math.min(caret + 1, normalized.length), Math.min(caret + 1, normalized.length)); }
     updateCount();
     this.style.height = 'auto';
     this.style.height = Math.min(Math.max(this.scrollHeight, 142), 360) + 'px';
@@ -1183,24 +1189,52 @@ body{background:#f8f9ff;color:#111936}.site-header{background:rgba(255,255,255,.
       els.input.focus();
       return;
     }
-    var batchInfo;
-    try {
-      var requestedBatchSize=Number(els.size&&els.size.value||5);
-      var batchResponse = await fetch('/api/batch/start', { method: 'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({batchSize:requestedBatchSize}) });
-      batchInfo = await batchResponse.json();
-      if (!batchResponse.ok) throw new Error(batchInfo.message || 'Please log in before downloading.');
-    } catch (e) {
-      showStatus('Account required', e.message || 'Please log in to continue.', 0, true);
+    if (!updateCount()) {
+      els.input.focus();
       return;
     }
-    state.maxBatch = Number(batchInfo.maxBatch || 5);
-    MAX_LINKS = state.maxBatch;
-    var links = all.slice(0, MAX_LINKS);
-    updateCount();
+
+    // Lock before the first await so repeated clicks cannot start parallel batches.
     state.busy = true;
-    state.results = [];
     els.submit.disabled = true;
+    els.input.readOnly = true;
+    els.size.disabled = true;
+    els.grid.inert = true;
     els.submitText.textContent = 'Processing…';
+    showStatus('Starting batch…', 'Checking download allowance.', 0, false);
+    try {
+      var response = await fetch('/api/batch/start', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ batchSize: Number(els.size.value) }),
+        signal: AbortSignal.timeout(20000)
+      });
+      var batch = await response.json();
+      if (!response.ok) {
+        showStatus(response.status === 401 ? 'Sign in required' : 'Cannot start batch',
+          batch.message || 'Please try again later.', 0, true);
+        return;
+      }
+      if (!batch.batchId || !(batch.maxBatch >= all.length)) {
+        showStatus('Batch unavailable', 'Refresh your account and check the batch size.', 0, true);
+        return;
+      }
+      await processBatch(all, batch);
+    } catch (error) {
+      showStatus('Processing interrupted', error.name === 'TimeoutError'
+        ? 'The server took too long to respond. Please try again.'
+        : 'Check your connection and try again.', 0, true);
+    } finally {
+      state.busy = false;
+      els.input.readOnly = false;
+      els.grid.inert = false;
+      els.size.disabled = els.submit.disabled = els.input.disabled;
+      els.submitText.textContent = 'Find Videos';
+    }
+  }
+
+  async function processBatch(links, batchInfo) {
+    state.results = [];
     els.kloter.textContent = '';
     els.results.textContent = '';
     showStatus('Processing ' + links.length + ' link' + (links.length === 1 ? '' : 's') + '…', 'Contacting the video service.', 3, false);
@@ -1224,7 +1258,9 @@ body{background:#f8f9ff;color:#111936}.site-header{background:rgba(255,255,255,.
         } else {
           try {
             entry.data = await fetchOne(link, batchInfo.batchId);
-            if (entry.data.platform && entry.data.platform !== detected) {
+            if (!Array.isArray(entry.data.items) || !entry.data.items.some(function (item) { return item && item.type === 'video'; })) {
+              entry.error = 'No supported video was found in this post.';
+            } else if (entry.data.platform && entry.data.platform !== detected) {
               entry.error = 'The provider returned a different platform than expected. This link was not added to the download batch.';
               delete entry.data;
             } else {
@@ -1237,12 +1273,9 @@ body{background:#f8f9ff;color:#111936}.site-header{background:rgba(255,255,255,.
       renderResults();
     }
     var failed = links.length - ok;
-    var extra = all.length > MAX_LINKS ? ' ' + (all.length - MAX_LINKS) + ' additional links ignored (your plan maximum is ' + MAX_LINKS + ').' : '';
-    if (ok === 0) showStatus('No videos could be processed', 'Check the message shown for each link below.' + extra, 100, true);
-    else showStatus('Done: ' + ok + ' link' + (ok === 1 ? '' : 's') + ' processed' + (failed ? ', ' + failed + ' failed' : ''), 'Download individual videos or ZIP batches.' + extra, 100, false);
-    state.busy = false;
-    els.submit.disabled = false;
-    els.submitText.textContent = 'Find Videos';
+    if (!ok) showStatus('No videos could be processed', 'Check the message shown for each link below.', 100, true);
+    else showStatus('Done: ' + ok + ' of ' + links.length + ' processed',
+      failed ? failed + ' failed. Check the details below.' : 'Download individual videos or ZIP batches.', 100, false);
   }
 
   // ---------- tampilan hasil ----------
