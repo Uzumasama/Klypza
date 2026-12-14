@@ -298,12 +298,12 @@ const planStateController = "<script>\n(function () {\n function applyPlanState(
 const paymentReturnController = `<script>
 (function(){
  var params=new URLSearchParams(location.search);if(params.get('payment')!=='processing')return;
- var notice=document.createElement('div');notice.id='paymentReturnNotice';notice.setAttribute('role','status');notice.style.cssText='max-width:1100px;margin:16px auto;padding:14px 18px;border:1px solid #cbd8f0;border-radius:14px;background:#eef4ff;color:#24436f;font-size:.92rem';notice.textContent='Payment received. Waiting for Paddle to confirm your subscription…';
+ var notice=document.createElement('div');notice.id='paymentReturnNotice';notice.setAttribute('role','status');notice.style.cssText='max-width:1100px;margin:16px auto;padding:14px 18px;border:1px solid #cbd8f0;border-radius:14px;background:#eef4ff;color:#24436f;font-size:.92rem';notice.textContent='Checking your subscription status with Paddle…';
  function mount(){var card=document.getElementById('dashboardCard');if(card)card.insertBefore(notice,card.firstChild);else document.body.insertBefore(notice,document.body.firstChild);}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
  var attempts=0,maxAttempts=10;
  async function check(){attempts++;try{var response=await fetch('/api/account',{cache:'no-store',credentials:'same-origin',headers:{'Accept':'application/json'}});if(response.status===401){notice.textContent='Please log in to verify your payment status.';return;}if(!response.ok)throw new Error('Account status is temporarily unavailable.');var data=await response.json();var sub=data.subscription||null;var plan=String((sub&&sub.plan)||data.plan||(data.user&&data.user.plan)||'').toLowerCase();if(sub&&String(sub.status||'').toLowerCase()==='active'&&['weekly','standard','premium'].includes(plan)){notice.textContent='Subscription confirmed. Refreshing your dashboard…';history.replaceState(null,'',location.pathname+location.hash);location.replace('/dashboard');return;}}catch(error){console.warn('KLYPZA_PAYMENT_RETURN',error);}
- if(attempts<maxAttempts)setTimeout(check,3000);else notice.textContent='Payment is still being synchronized. Your account will update when Paddle confirms the subscription. Refresh this page shortly if the plan has not appeared.';
+ if(attempts<maxAttempts)setTimeout(check,3000);else notice.textContent='Subscription confirmation is still pending. Refresh this page shortly to check again.';
  }
  setTimeout(check,300);
 })();
