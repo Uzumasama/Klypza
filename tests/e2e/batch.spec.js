@@ -1,0 +1,80 @@
+import { test, expect } from '@playwright/test';
+import worker from '../../cloudflare/worker.mjs';
+
+const origin = 'https://klypza.test';
+const link = 'https://www.youtube.com/shorts/abcdefghijk';
+
+test.beforeEach(async ({ page }) => {
+  const response = await worker.fetch(new Request(origin + '/dashboard'), {});
+  const html = await response.text();
+  await page.route('**/*', route => {
+    const url = new URL(route.request().url());
+    if (url.origin !== origin) return route.abort();
+    if (url.pathname === '/dashboard') return route.fulfill({ contentType: 'text/html', body: html });
+    return route.fulfill({ json: {
+      authenticated: true, user: { name: 'Test', email: 'test@example.com', emailVerified: true, plan: 'standard' },
+      quota: { maxBatch: 15, dailyLimit: 60, remaining: 60 }, configured: true,
+    } });
+  });
+  await page.goto(origin + '/dashboard');
+  await expect(page.locator('#profileUrl')).toBeVisible();
+});
+
+test('keeps line breaks and blocks oversized batches without losing links', async ({ page }) => {
+  const input = page.locator('#profileUrl');
+  await input.fill(link);
+  await input.press('Enter');
+  await expect(input).toHaveValue(link + '\n');
+  const links = Array.from({ length: 6 }, (_, i) => link + i).join('\n');
+  await input.fill(links);
+  let starts = 0;
+  await page.route('**/api/batch/start', route => { starts++; return route.abort(); });
+  await page.click('#btnSubmit');
+  await expect(page.locator('#batchHint')).toContainText('Move 1 link');
+  await expect(input).toHaveValue(links);
+  await page.selectOption('#batchSize', '10');
+  await expect(page.locator('#batchHint')).toBeHidden();
+  await expect(page.locator('#linkCount')).toHaveText('6 / 10 links');
+  expect(starts).toBe(0);
+});
+
+test('prevents duplicate starts, recovers from quota errors and handles empty results', async ({ page }) => {
+  let starts = 0;
+  await page.route('**/api/batch/start', route => ++starts === 1
+    ? route.fulfill({ status: 429, json: { message: 'Daily limit reached' } })
+    : route.fulfill({ json: { batchId: 'test', maxBatch: 5 } }));
+  await page.route('**/api/download?*', route => route.fulfill({ json: { items: [] } }));
+  await page.fill('#profileUrl', link);
+  const submit = page.locator('#btnSubmit');
+  await submit.evaluate(button => { button.click(); button.click(); });
+  await expect(page.locator('#statusSub')).toHaveText('Daily limit reached');
+  await expect(submit).toBeEnabled();
+  expect(starts).toBe(1);
+  await submit.click();
+  await expect(page.locator('#batchResults')).toContainText('No supported video');
+  await expect(submit).toBeEnabled();
+  expect(starts).toBe(2);
+});
+
+test('deduplicates links and saves a video after a transient network failure', async ({ page }) => {
+  let attempts = 0;
+  await page.route('**/api/batch/start', route => ++attempts === 1
+    ? route.abort()
+    : route.fulfill({ json: { batchId: 'test', maxBatch: 5 } }));
+  await page.route('**/api/download?*', route => route.fulfill({ json: {
+    platform: 'YouTube', title: 'Example',
+    items: [{ type: 'video', completionId: 'one', quality: '720p', ext: 'mp4', file: '/sample.mp4', name: 'example.mp4' }],
+  } }));
+  await page.route('**/sample.mp4', route => route.fulfill({ contentType: 'video/mp4', body: 'sample' }));
+  await page.fill('#profileUrl', link + '\n' + link);
+  await expect(page.locator('#linkCount')).toHaveText('1 / 5 links');
+  await page.click('#btnSubmit');
+  await expect(page.locator('#statusText')).toHaveText('Processing interrupted');
+  await page.click('#btnSubmit');
+  await expect(page.locator('#statusText')).toHaveText('Done: 1 of 1 processed');
+  const saved = page.waitForEvent('download');
+  await page.click('#batchResults .btn-download');
+  const download = await saved;
+  expect(download.suggestedFilename()).toBe('example.mp4');
+  expect(await download.failure()).toBeNull();
+});
