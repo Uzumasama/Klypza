@@ -816,7 +816,12 @@ async function resendVerificationEmail(request,env){
   const user=await env.KLYPZA_DB.prepare('SELECT id,email,email_verified FROM users WHERE email=?').bind(email).first();
   if(user&&Number(user.email_verified)!==1){
     const recent=await env.KLYPZA_DB.prepare("SELECT created_at FROM email_verification_tokens WHERE user_id=? AND created_at>datetime('now','-60 seconds') LIMIT 1").bind(user.id).first();
-    if(!recent){
+    if (recent) {
+      const sessionUser = await getSessionUser(request, env);
+      if (sessionUser?.id === user.id) {
+        return json({ error: 'verification_cooldown', message: 'Please wait up to one minute before requesting another verification email.' }, 429, { 'Retry-After': '60' });
+      }
+    } else {
       const sent=await issueVerificationEmail(user.id,user.email,env,new URL(request.url).origin);
       if(!sent)return json({message:'The verification email could not be sent. Please try again later.'},502);
     }
