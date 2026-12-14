@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fetchSaveApiPreview } from '../../cloudflare/worker.mjs';
+import { fetchSaveApiPreview, unreadableSaveApiPreview } from '../../cloudflare/worker.mjs';
 
 test('video and YouTube previews recover from one gateway failure within one deadline', async t => {
   for (const endpoint of ['download', 'youtube/info']) {
@@ -29,4 +29,22 @@ test('preview honors provider throttling and stops after a second gateway failur
     assert.equal(fetchMock.mock.callCount(), expectedCalls);
     t.mock.restoreAll();
   }
+});
+
+test('preserves explicit retry instructions for unreadable preview rate limits', async () => {
+  const date = 'Tue, 15 Dec 2026 00:00:00 GMT';
+  const throttled = unreadableSaveApiPreview(new Response('<html>Busy</html>', {
+    status: 429, headers: { 'Retry-After': date },
+  }));
+  assert.equal(throttled.status, 429);
+  assert.equal(throttled.headers.get('Retry-After'), date);
+  assert.equal((await throttled.json()).error, 'rate_limited');
+
+  const unknownLimit = unreadableSaveApiPreview(new Response('Too many requests', { status: 429 }));
+  assert.equal(unknownLimit.status, 429);
+  assert.notEqual((await unknownLimit.json()).error, 'rate_limited');
+
+  const invalid = unreadableSaveApiPreview(new Response('Not JSON', { status: 200 }));
+  assert.equal(invalid.status, 502);
+  assert.equal((await invalid.json()).error, 'bad_response');
 });
