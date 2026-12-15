@@ -152,3 +152,51 @@ test('ZIP can be retried if the library loads without initializing', async ({ pa
   expect(secondDownload.suggestedFilename()).toMatch(/^Klypza-Tutorial-Kopi-sore-[0-9a-f-]{36}\.zip$/);
   expect(secondDownload.suggestedFilename()).not.toBe(firstName);
 });
+
+test('changing a filter does not allow an overlapping ZIP transfer', async ({ page }) => {
+  let releaseFile;
+  const pendingFile = new Promise(resolve => { releaseFile = resolve; });
+  let fileRequests = 0;
+
+  await page.route('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js', route => route.fulfill({
+    contentType: 'application/javascript',
+    body: `
+      window.JSZip = class {
+        file() {}
+        generateAsync() { return Promise.resolve(new Blob(['mock zip'])); }
+      };
+    `,
+  }));
+  await page.route('**/api/batch/start', route => route.fulfill({ json: { batchId: 'fixture', maxBatch: 5 } }));
+  await page.route('**/api/download?*', route => route.fulfill({ json: {
+    platform: 'YouTube', title: 'Example',
+    items: [{ type: 'video', completionId: 'active-zip', quality: '720p', ext: 'mp4', file: '/held-zip.mp4', name: 'example.mp4' }],
+  } }));
+  await page.route('**/held-zip.mp4', async route => {
+    fileRequests++;
+    await pendingFile;
+    await route.fulfill({ contentType: 'video/mp4', body: 'sample' });
+  });
+
+  await page.locator('#profileUrl').fill(link);
+  await page.locator('#btnSubmit').click();
+  const zip = page.getByRole('button', { name: 'Download 720p ZIP 1' });
+  try {
+    await zip.click();
+    await expect.poll(() => fileRequests).toBe(1);
+    await page.locator('#noWatermark').uncheck();
+    await zip.click();
+    await expect(page.getByText('A video in this ZIP is already being downloaded.')).toBeVisible();
+    expect(fileRequests).toBe(1);
+
+    const saved = page.waitForEvent('download');
+    releaseFile();
+    expect(await (await saved).failure()).toBeNull();
+    const savedAgain = page.waitForEvent('download');
+    await zip.click();
+    expect(await (await savedAgain).failure()).toBeNull();
+    expect(fileRequests).toBe(2);
+  } finally {
+    releaseFile();
+  }
+});
