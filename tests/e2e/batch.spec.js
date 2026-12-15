@@ -144,3 +144,39 @@ test('ZIP can be retried if the library loads without initializing', async ({ pa
   expect(libraryRequests).toBe(2);
   expect(fileRequests).toBe(1);
 });
+
+test('ZIP preserves distinct filenames even when a generated prefix would collide', async ({ page }) => {
+  test.setTimeout(45000);
+  const names = ['example.mp4', 'example.mp4', '1_example.mp4'];
+  const links = names.map((_, index) => link.slice(0, -1) + index);
+  await page.route('**/api/batch/start', route => route.fulfill({ json: { batchId: 'fixture', maxBatch: 5 } }));
+  await page.route('**/api/download?*', route => {
+    const index = links.indexOf(new URL(route.request().url()).searchParams.get('url'));
+    return route.fulfill({ json: {
+      platform: 'YouTube', title: 'Example',
+      items: [{ type: 'video', completionId: 'zip-' + index, quality: '720p', ext: 'mp4',
+        file: '/collision-sample.mp4', name: names[index] }],
+    } });
+  });
+  await page.route('**/collision-sample.mp4', route => route.fulfill({ contentType: 'video/mp4', body: 'sample' }));
+  await page.route('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js', route => route.fulfill({
+    contentType: 'application/javascript',
+    body: `
+      window.zipEntryNames = [];
+      window.JSZip = class {
+        file(name) { window.zipEntryNames.push(name); }
+        generateAsync() { return Promise.resolve(new Blob(['mock zip'])); }
+      };
+    `,
+  }));
+
+  await page.locator('#profileUrl').fill(links.join('\n'));
+  await page.locator('#btnSubmit').click();
+  await expect(page.locator('#statusText')).toHaveText('Done: 3 of 3 processed', { timeout: 30000 });
+  const saved = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download 720p ZIP 1' }).click();
+  expect(await (await saved).failure()).toBeNull();
+  expect(await page.evaluate(() => window.zipEntryNames.sort())).toEqual([
+    '1_example.mp4', '2_example.mp4', 'example.mp4',
+  ]);
+});
