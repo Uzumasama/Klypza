@@ -123,7 +123,7 @@ test('ZIP can be retried if the library loads without initializing', async ({ pa
   });
   await page.route('**/api/batch/start', route => route.fulfill({ json: { batchId: 'fixture', maxBatch: 5 } }));
   await page.route('**/api/download?*', route => route.fulfill({ json: {
-    platform: 'YouTube', title: 'Example',
+    platform: 'YouTube', title: 'Tutorial / Kopi: sore?',
     items: [{ type: 'video', completionId: 'zip-one', quality: '720p', ext: 'mp4', file: '/zip-sample.mp4', name: 'example.mp4' }],
   } }));
   await page.route('**/zip-sample.mp4', route => {
@@ -139,8 +139,16 @@ test('ZIP can be retried if the library loads without initializing', async ({ pa
   const saved = page.waitForEvent('download');
   await zip.click();
   const download = await saved;
-  expect(download.suggestedFilename()).toBe('Klypza_720p_batch_1.zip');
+  const firstName = download.suggestedFilename();
+  expect(firstName).toMatch(/^Klypza-Tutorial-Kopi-sore-[0-9a-f-]{36}\.zip$/);
   expect(await download.failure()).toBeNull();
   expect(libraryRequests).toBe(2);
   expect(fileRequests).toBe(1);
+
+  const savedAgain = page.waitForEvent('download');
+  await zip.click();
+  const secondDownload = await savedAgain;
+  expect(await secondDownload.failure()).toBeNull();
+  expect(secondDownload.suggestedFilename()).toMatch(/^Klypza-Tutorial-Kopi-sore-[0-9a-f-]{36}\.zip$/);
+  expect(secondDownload.suggestedFilename()).not.toBe(firstName);
 });
