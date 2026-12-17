@@ -19,13 +19,19 @@
 - After reloading the dashboard, the quota remained 25 of 25 with zero downloads and zero credit transactions. Previewing and the failed reservations did not deduct credit.
 - The Worker creates a separate pending reservation for each returned quality option. Both successful TikTok previews offered two options, filling four of the five batch reservation slots. The next video needed two more reservations and failed. This is the likely cause of the three failed previews. A fix must preserve one credit per completed transfer and the approved batch and daily limits.
 
-## Pending production download check
+## Production batch retest after PR #46
 
-Five authorized TikTok links were provided for the QA batch. Keep them in the QA conversation. The browser session was restored for the preview above. No file transfer or export occurred because the page reload cleared the preview results.
+The production deploy of PR #46 completed successfully. The same five authorized TikTok links then produced five video previews in one Weekly batch. All five offered HD and Standard options. The quota was 25 of 25 before transfer.
 
-1. Correct the reservation behavior and repeat a five-link preview on the QA account.
-2. Export one ZIP from the resulting batch. Record the actual number of successful transfers, compare it to the quota decrease, and confirm failed transfers did not finalise a charge.
-3. Open the downloaded archive. Check the file count and names against the successful transfers and verify that the archive name references a successful video. A repeat transfer of the same video is a separate credit-consuming test.
-4. Record the platform, results, and remaining limitations. Keep account identifiers, verification links, portal URLs, and signed download URLs out of the repository.
+- The HD ZIP attempt reported upstream HTTP 525 for all five transfers. No credits were deducted for them.
+- The Standard ZIP attempt reported four completed transfers and one file rejected by Klypza's secure transfer size limit. Its result message said four videos downloaded and one failed.
+- After reloading the dashboard, the quota was 21 of 25. Recent activity showed four one-credit downloads and credit history showed four debits. The failed HD and oversized transfers did not deduct credit.
+- The browser download event and archive file were unavailable for inspection. The ZIP filename, internal names, file count, and file contents remain unverified in this live run. The browser's attempt to open its internal downloads page was denied by its URL policy. Do not repeat transfers solely to inspect the archive without accounting for additional credits and data usage.
 
-Checkout for Standard and Premium, behavior after scheduled cancellation takes effect, and live SaveAPI video transfers remain unverified. Keep Paddle in Sandbox for checkout QA.
+## Remaining QA
+
+- Inspect an actual downloaded ZIP once the browser provides a supported file path or download event. Check its name, internal names, count, and contents against the successful transfers.
+- Investigate the upstream HTTP 525 responses for HD media. Do not assume a Worker defect from this status alone.
+- Keep account identifiers, verification links, portal URLs, and signed download URLs out of the repository.
+
+Checkout for Standard and Premium and behavior after scheduled cancellation takes effect remain unverified. Keep Paddle in Sandbox for checkout QA.
