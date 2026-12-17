@@ -1646,7 +1646,7 @@ async function handleFile(url, env, request) {
     await cancelPendingDownload(user,env,downloadId);
     return json({ error: 'upstream_error', message: 'Could not retrieve the file.' }, 502);
   }
-  if (!up.ok || !up.body) { await cancelPendingDownload(user,env,downloadId); return json({ error: 'upstream_error', message: `Could not retrieve the file (kode ${up.status}).` }, 502); }
+  if (!up.ok || !up.body) { await cancelPendingDownload(user,env,downloadId); return mediaUpstreamError(up.status); }
 
   const size = Number(up.headers.get('content-length') || 0);
   if (size > Number(env.MAX_PROXY_BYTES || 19500000)) {
@@ -1668,6 +1668,16 @@ async function handleFile(url, env, request) {
     async()=>cancelPendingDownload(user,env,downloadId),
   );
   return new Response(completedBody, { status: 200, headers });
+}
+
+export function mediaUpstreamError(status) {
+  if (status === 525 || status === 526) {
+    return json({
+      error: 'upstream_tls_error',
+      message: 'The video host could not establish a secure connection. Try another quality or try again later. No quota was deducted.',
+    }, 502);
+  }
+  return json({ error: 'upstream_error', message: `Could not retrieve the file (kode ${status}).` }, 502);
 }
 
 // ---------- merapikan balasan API ----------
