@@ -1,37 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { sqliteBinding } from '../fixtures/sqlite-binding.mjs';
 import worker from '../../cloudflare/worker.mjs';
 
 const sqlite = await import('node:sqlite').catch(() => null);
 const origin = 'https://klypza.web.id';
-
-function sqliteBinding(db) {
-  const prepare = (sql, params = []) => {
-    const stmt = db.prepare(sql);
-    return {
-      bind: (...args) => prepare(sql, args),
-      first: async () => stmt.get(...params),
-      all: async () => ({ results: stmt.all(...params) }),
-      run: async () => stmt.run(...params),
-    };
-  };
-  return {
-    prepare,
-    async batch(statements) {
-      db.exec('BEGIN');
-      try {
-        const results = [];
-        for (const statement of statements) results.push(await statement.run());
-        db.exec('COMMIT');
-        return results;
-      } catch (error) {
-        db.exec('ROLLBACK');
-        throw error;
-      }
-    },
-  };
-}
 
 for (const scenario of [
   { name: 'registration activates the trial only after a single-use email verification' },
