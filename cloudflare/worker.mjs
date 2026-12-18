@@ -1528,7 +1528,7 @@ export function unreadableSaveApiPreview(response) {
   return json({ error: 'bad_response', message: 'SaveAPI returned an unreadable response.' }, 502);
 }
 
-function saveApiError(data, upstreamStatus, retryAfter = null) {
+export function saveApiError(data, upstreamStatus, retryAfter = null) {
   const code = data && data.error && data.error.code ? String(data.error.code) : '';
   let message = (data && data.error && data.error.message) || (data && data.message) || 'SaveAPI could not process this link.';
   let status = upstreamStatus >= 500 ? 502 : (upstreamStatus || 422);
