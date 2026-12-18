@@ -149,7 +149,11 @@ test.describe('Klypza public website', () => {
         expect(layout.menuGridColumn, JSON.stringify({ viewport, layout })).toBe('2');
         expect(layout.overviewGridColumn, JSON.stringify({ viewport, layout })).toBe('1');
       }
-      expect(layout.welcome.width, JSON.stringify({ viewport, layout })).toBeGreaterThan(layout.card.width * 0.9);
+      if (viewport.width <= 620) {
+        expect(layout.welcome.width).toBeGreaterThan(layout.card.width * 0.9);
+      } else {
+        expect(layout.welcomeGridColumn).toBe('1');
+      }
     }
   });
 
@@ -209,8 +213,8 @@ test.describe('Klypza public website', () => {
         expect(before.menu.left, JSON.stringify({ viewport, before })).toBeGreaterThan(before.overview.left);
         expect(before.overview.width, JSON.stringify({ viewport, before })).toBeGreaterThan(before.menu.width);
       }
-      expect(before.welcome.width, JSON.stringify({ viewport, before })).toBeGreaterThan(before.card.width * 0.9);
       if (viewport.width <= 620) {
+        expect(before.welcome.width).toBeGreaterThan(before.card.width * 0.9);
         expect(before.toggle.left + before.toggle.width, JSON.stringify({ viewport, before })).toBeGreaterThan(before.card.left + before.card.width - 20);
         expect(before.overview.top, JSON.stringify({ viewport, before })).toBeGreaterThan(before.menu.top);
       }
@@ -249,6 +253,17 @@ test.describe('Klypza public website', () => {
         if (index) expect(row.top).toBeGreaterThanOrEqual(navLayout.rows[index - 1].bottom);
       }
       expect(navLayout.items).toEqual(expect.arrayContaining(['Overview', 'My Profile', 'Plans & Upgrade', 'Log out']));
+      if (viewport.width > 620) {
+        for (const [target, id] of [['profile', 'profilePanel'], ['plans', 'plansPanel'], ['overview', 'overviewPanel']]) {
+          await nav.locator(`[data-panel="${target}"]`).click();
+          const panel = card.locator(`#${id}`);
+          await expect(panel).toBeVisible();
+          const bounds = await panel.boundingBox();
+          const sidebar = await menu.boundingBox();
+          expect(bounds.x + bounds.width).toBeLessThanOrEqual(sidebar.x + 1);
+          expect(sidebar.y).toBeLessThan(bounds.y + bounds.height);
+        }
+      }
       const pageWidth = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, viewport: document.documentElement.clientWidth }));
       expect(pageWidth.scroll, JSON.stringify({ viewport, pageWidth })).toBeLessThanOrEqual(pageWidth.viewport + 2);
       if (viewport.width <= 620) {
