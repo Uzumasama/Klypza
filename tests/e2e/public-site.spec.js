@@ -235,6 +235,16 @@ test.describe('Klypza public website', () => {
       expect(navLayout.items).toEqual(expect.arrayContaining(['Overview', 'My Profile', 'Plans & Upgrade', 'Log out']));
       const pageWidth = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, viewport: document.documentElement.clientWidth }));
       expect(pageWidth.scroll, JSON.stringify({ viewport, pageWidth })).toBeLessThanOrEqual(pageWidth.viewport + 2);
+      if (viewport.width <= 620) {
+        const toggle = menu.locator('#accountMenuToggle');
+        await nav.locator('[data-panel="overview"]').focus();
+        await page.keyboard.press('Escape');
+        await expect(nav).toBeHidden();
+        await expect(toggle).toBeFocused();
+        await toggle.click();
+        await toggle.click();
+        await expect(nav).toBeHidden();
+      }
     }
   });
 
