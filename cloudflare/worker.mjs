@@ -23,6 +23,19 @@ const DASHBOARD_LAYOUT_OVERRIDE = `<style id="dashboard-layout-override">
 #dashboardCard>.dashboard-side-menu .account-menu-content[hidden]{display:flex!important}
 #dashboardCard>.dashboard-side-menu .profile-tab{width:100%!important;min-height:48px!important;text-align:left!important;justify-content:flex-start!important}
 #dashboardCard>.dashboard-side-menu .account-logout-nav{margin-top:auto!important}
+/* The legacy menu grid uses the navigation ID and would otherwise win the cascade. */
+#dashboardCard>.dashboard-side-menu #accountMenuContent:not([hidden]) {
+  display:flex!important;
+  flex-direction:column!important;
+  grid-template-columns:none!important;
+}
+#dashboardCard #accountMenuContent .profile-tab::before {
+  display:none!important;
+}
+#dashboardCard #accountMenuContent .profile-tab {
+  overflow-wrap:normal!important;
+  word-break:normal!important;
+}
 #dashboardCard>#overviewPanel,#dashboardCard>.profile-panel{grid-column:1!important;grid-row:3!important;min-width:0!important;width:100%!important}
 #dashboardCard #overviewPanel .steps-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
 @media(min-width:621px) and (max-width:900px){#dashboardCard{grid-template-columns:minmax(0,1fr) 196px!important;column-gap:18px!important;width:calc(100% - 32px)!important;padding:22px!important}#dashboardCard>.dashboard-side-menu{grid-column:2!important;grid-row:3!important;position:sticky!important;top:18px!important}#dashboardCard .dashboard-side-menu .profile-tab{justify-content:flex-start!important;text-align:left!important;padding:11px 10px!important;font-size:.86rem!important}#dashboardCard #overviewPanel .steps-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
