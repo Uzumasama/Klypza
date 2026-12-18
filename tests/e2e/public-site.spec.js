@@ -160,6 +160,7 @@ test.describe('Klypza public website', () => {
       { width: 1100, height: 1000 },
       { width: 959, height: 1600 },
       { width: 768, height: 1024 },
+      { width: 834, height: 1112 },
       { width: 672, height: 1120 },
       { width: 1120, height: 672 },
       { width: 390, height: 844 },
@@ -235,12 +236,16 @@ test.describe('Klypza public website', () => {
         expect(navLayout.position, JSON.stringify({ viewport, navLayout })).toBe('fixed');
         expect(navLayout.right, JSON.stringify({ viewport, navLayout })).toBeGreaterThanOrEqual(viewport.width - 2);
         expect(navLayout.width, JSON.stringify({ viewport, navLayout })).toBeGreaterThan(200);
+      } else if (viewport.width <= 900) {
+        expect(navLayout.menuWidth).toBeLessThanOrEqual(90);
+        expect(navLayout.width).toBeGreaterThanOrEqual(48);
       } else {
         expect(navLayout.width, JSON.stringify({ viewport, navLayout })).toBeGreaterThan(navLayout.menuWidth * 0.8);
       }
       expect(navLayout.display).toBe('flex');
       for (const [index, row] of navLayout.rows.entries()) {
-        expect(row.width).toBeGreaterThan(navLayout.width * 0.8);
+        const iconRail = viewport.width > 620 && viewport.width <= 900;
+        expect(row.width).toBeGreaterThanOrEqual(iconRail ? 44 : navLayout.width * 0.8);
         if (index) expect(row.top).toBeGreaterThanOrEqual(navLayout.rows[index - 1].bottom);
       }
       expect(navLayout.items).toEqual(expect.arrayContaining(['Overview', 'My Profile', 'Plans & Upgrade', 'Log out']));
