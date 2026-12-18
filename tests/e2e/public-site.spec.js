@@ -145,13 +145,15 @@ test.describe('Klypza public website', () => {
         expect(layout.display, JSON.stringify({ viewport, layout })).toBe('block');
       } else {
         expect(layout.display, JSON.stringify({ viewport, layout })).toBe('grid');
-        expect(layout.columns.trim().split(/\s+/), JSON.stringify({ viewport, layout })).toHaveLength(1);
+        expect(layout.columns.trim().split(/\s+/), JSON.stringify({ viewport, layout })).toHaveLength(2);
+        expect(layout.menuGridColumn, JSON.stringify({ viewport, layout })).toBe('2');
+        expect(layout.overviewGridColumn, JSON.stringify({ viewport, layout })).toBe('1');
       }
       expect(layout.welcome.width, JSON.stringify({ viewport, layout })).toBeGreaterThan(layout.card.width * 0.9);
     }
   });
 
-  test('dashboard menu is full-width above content on desktop, tablet, and mobile', async ({ page }) => {
+  test('dashboard menu stays on the right and becomes a right drawer on mobile', async ({ page }) => {
     for (const viewport of [
       { width: 1440, height: 1000 },
       { width: 1280, height: 900 },
@@ -192,6 +194,7 @@ test.describe('Klypza public website', () => {
           card: (() => { const rect = element.getBoundingClientRect(); return { left: rect.left, top: rect.top, width: rect.width }; })(),
           welcome: box(':scope > .dashboard-welcome'),
           menu: box(':scope > .dashboard-side-menu'),
+          toggle: box(':scope > .dashboard-side-menu > #accountMenuToggle'),
           overview: box(':scope > #overviewPanel'),
         };
       });
@@ -199,27 +202,50 @@ test.describe('Klypza public website', () => {
         expect(await card.evaluate(element => getComputedStyle(element).display)).toBe('block');
       } else {
         expect(await card.evaluate(element => getComputedStyle(element).display)).toBe('grid');
-        expect(before.columns, JSON.stringify({ viewport, before })).toHaveLength(1);
+        expect(before.columns, JSON.stringify({ viewport, before })).toHaveLength(2);
+        expect(before.menu.left, JSON.stringify({ viewport, before })).toBeGreaterThan(before.overview.left);
+        expect(before.overview.width, JSON.stringify({ viewport, before })).toBeGreaterThan(before.menu.width);
       }
-      expect(before.menu.width, JSON.stringify({ viewport, before })).toBeGreaterThan(before.card.width * 0.9);
       expect(before.welcome.width, JSON.stringify({ viewport, before })).toBeGreaterThan(before.card.width * 0.9);
-      expect(before.menu.left, JSON.stringify({ viewport, before })).toBe(before.welcome.left);
-      expect(before.overview.top, JSON.stringify({ viewport, before })).toBeGreaterThan(before.menu.top);
+      if (viewport.width <= 620) {
+        expect(before.toggle.left + before.toggle.width, JSON.stringify({ viewport, before })).toBeGreaterThan(before.card.left + before.card.width - 20);
+        expect(before.overview.top, JSON.stringify({ viewport, before })).toBeGreaterThan(before.menu.top);
+      }
 
-      await menu.locator('#accountMenuToggle').click();
+      if (viewport.width <= 620) await menu.locator('#accountMenuToggle').click();
       const nav = menu.locator('#accountMenuContent');
       await expect(nav).toBeVisible();
+      await nav.evaluate(element => Promise.all(element.getAnimations().map(animation => animation.finished)));
       const navLayout = await nav.evaluate(element => ({
         width: element.getBoundingClientRect().width,
+        left: element.getBoundingClientRect().left,
+        right: element.getBoundingClientRect().right,
+        position: getComputedStyle(element).position,
         menuWidth: element.closest('.dashboard-side-menu').getBoundingClientRect().width,
         columns: getComputedStyle(element).gridTemplateColumns.trim().split(/\s+/),
         items: [...element.querySelectorAll('.profile-tab')].map(item => item.innerText.trim()),
       }));
-      expect(navLayout.width, JSON.stringify({ viewport, navLayout })).toBeGreaterThan(navLayout.menuWidth * 0.9);
+      if (viewport.width <= 620) {
+        expect(navLayout.position, JSON.stringify({ viewport, navLayout })).toBe('fixed');
+        expect(navLayout.right, JSON.stringify({ viewport, navLayout })).toBeGreaterThanOrEqual(viewport.width - 2);
+        expect(navLayout.width, JSON.stringify({ viewport, navLayout })).toBeGreaterThan(200);
+      } else {
+        expect(navLayout.width, JSON.stringify({ viewport, navLayout })).toBeGreaterThan(navLayout.menuWidth * 0.8);
+      }
       expect(navLayout.columns, JSON.stringify({ viewport, navLayout })).toHaveLength(viewport.width <= 620 ? 2 : 4);
       expect(navLayout.items).toEqual(expect.arrayContaining(['Overview', 'My Profile', 'Plans & Upgrade', 'Log out']));
       const pageWidth = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, viewport: document.documentElement.clientWidth }));
       expect(pageWidth.scroll, JSON.stringify({ viewport, pageWidth })).toBeLessThanOrEqual(pageWidth.viewport + 2);
+      if (viewport.width <= 620) {
+        const toggle = menu.locator('#accountMenuToggle');
+        await nav.locator('[data-panel="overview"]').focus();
+        await page.keyboard.press('Escape');
+        await expect(nav).toBeHidden();
+        await expect(toggle).toBeFocused();
+        await toggle.click();
+        await toggle.click();
+        await expect(nav).toBeHidden();
+      }
     }
   });
 
