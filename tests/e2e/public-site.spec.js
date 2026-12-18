@@ -215,6 +215,7 @@ test.describe('Klypza public website', () => {
       if (viewport.width <= 620) await menu.locator('#accountMenuToggle').click();
       const nav = menu.locator('#accountMenuContent');
       await expect(nav).toBeVisible();
+      await nav.evaluate(element => Promise.all(element.getAnimations().map(animation => animation.finished)));
       const navLayout = await nav.evaluate(element => ({
         width: element.getBoundingClientRect().width,
         left: element.getBoundingClientRect().left,
