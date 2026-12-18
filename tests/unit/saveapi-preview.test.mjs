@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fetchSaveApiPreview, unreadableSaveApiPreview } from '../../cloudflare/worker.mjs';
+import { fetchSaveApiPreview, unreadableSaveApiPreview, saveApiError } from '../../cloudflare/worker.mjs';
 
 test('video and YouTube previews recover from one gateway failure within one deadline', async t => {
   for (const endpoint of ['download', 'youtube/info']) {
@@ -47,4 +47,21 @@ test('preserves explicit retry instructions for unreadable preview rate limits',
   const invalid = unreadableSaveApiPreview(new Response('Not JSON', { status: 200 }));
   assert.equal(invalid.status, 502);
   assert.equal((await invalid.json()).error, 'bad_response');
+});
+
+test('maps SaveAPI provider failures to stable user-facing contracts', async () => {
+  const cases = [
+    [{ error: { code: 'INVALID_API_KEY' } }, 401, 502, 'invalid_api_key', /rejected the API key/],
+    [{ error: { code: 'RATE_LIMITED' } }, 429, 429, 'rate_limited', /rate limit reached/],
+    [{ error: { code: 'PRIVATE_CONTENT' } }, 200, 422, 'private_content', /private or unavailable/],
+    [{ error: { code: 'UNSUPPORTED_PLATFORM' } }, 200, 400, 'unsupported_platform', /could not process this YouTube link/],
+    [{ error: { code: 'INVALID_URL' } }, 400, 400, 'invalid_url', /public video or Shorts URL/],
+  ];
+  for (const [payload, upstreamStatus, expectedStatus, expectedCode, expectedMessage] of cases) {
+    const response = saveApiError(payload, upstreamStatus);
+    assert.equal(response.status, expectedStatus);
+    const body = await response.json();
+    assert.equal(body.error, expectedCode);
+    assert.match(body.message, expectedMessage);
+  }
 });
