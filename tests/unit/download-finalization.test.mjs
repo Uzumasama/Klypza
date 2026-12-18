@@ -10,7 +10,7 @@ try {
   // Node 22 CI runtime and are skipped when the built-in module is unavailable.
 }
 
-function sqliteD1({ status = 'streaming', expiresAt = Date.now() + 60_000, dailyUsed = 0, batchUsed = 0, maxVideos = 15 } = {}) {
+function sqliteD1({ status = 'streaming', expiresAt = Date.now() + 60_000, dailyUsed = 0, batchUsed = 0, maxVideos = 15, readyVariants = 0 } = {}) {
   if (!DatabaseSync) throw new Error('node:sqlite is not available in this Node.js runtime.');
   const db = new DatabaseSync(':memory:');
   db.exec(`
@@ -45,6 +45,11 @@ function sqliteD1({ status = 'streaming', expiresAt = Date.now() + 60_000, daily
   for (let i = 0; i < batchUsed; i++) {
     db.prepare('INSERT INTO usage_events(id,user_id,batch_id,usage_date,platform,source_url,title) VALUES(?,?,?,?,?,?,?)')
       .run('batch-used-' + i, 'user-1', 'batch-1', day, 'youtube', 'https://example.test/batch-' + i, 'Batch');
+  }
+  for (let i = 0; i < readyVariants; i++) {
+    db.prepare(`INSERT INTO pending_downloads(id,user_id,batch_id,status,expires_at,platform,source_url,title)
+      VALUES(?,?,?,?,?,?,?,?)`).run('ready-' + i, 'user-1', 'batch-1', 'ready', expiresAt,
+      'youtube', 'https://example.test/video-' + i, 'Ready option');
   }
 
   const d1 = {
@@ -106,6 +111,14 @@ test('replaying a completed download cannot deduct a second credit', integration
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM usage_events WHERE id=?').get('download-1').n, 1);
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM credit_transactions WHERE reference_id=?').get('download-1').n, 1);
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM downloads WHERE id=?').get('download-1').n, 1);
+});
+
+test('ready quality choices do not block a completed transfer or consume credits', integrationOptions, async t => {
+  const { db, d1 } = sqliteD1({ maxVideos: 5, readyVariants: 9 });
+  t.after(() => db.close());
+  assert.equal(await consumePendingDownload({ id: 'user-1', plan: 'weekly' }, { KLYPZA_DB: d1 }, 'download-1'), true);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM usage_events').get().n, 1);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM credit_transactions').get().n, 1);
 });
 
 test('daily quota and batch limits reject finalization without writing a credit', integrationOptions, async t => {

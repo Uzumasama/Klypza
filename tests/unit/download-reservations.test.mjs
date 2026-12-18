@@ -19,7 +19,7 @@ function fakeDb(changes = 1) {
   };
 }
 
-test('activation keeps other ready reservations in daily and batch quota counts', async () => {
+test('activation counts transfers already in progress while leaving ready qualities available', async () => {
   const db = fakeDb(1);
   assert.equal(await activatePendingDownload(
     { id: 'user-1', plan: 'trial' },
@@ -27,7 +27,7 @@ test('activation keeps other ready reservations in daily and batch quota counts'
     'download-1',
   ), true);
   const { statement, values } = db.inspect();
-  assert.equal((statement.match(/status IN \('ready','pending','streaming'\)/g) || []).length, 2);
+  assert.equal((statement.match(/status IN \('pending','streaming'\)/g) || []).length, 2);
   assert.equal((statement.match(/id<>\?/g) || []).length, 2);
   assert.equal((statement.match(/\?/g) || []).length, values.length);
   assert.deepEqual(values.slice(0, 3), ['download-1', 'user-1', values[2]]);
