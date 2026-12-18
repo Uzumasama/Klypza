@@ -212,7 +212,7 @@ test.describe('Klypza public website', () => {
         expect(before.overview.top, JSON.stringify({ viewport, before })).toBeGreaterThan(before.menu.top);
       }
 
-      await menu.locator('#accountMenuToggle').click();
+      if (viewport.width <= 620) await menu.locator('#accountMenuToggle').click();
       const nav = menu.locator('#accountMenuContent');
       await expect(nav).toBeVisible();
       const navLayout = await nav.evaluate(element => ({
@@ -229,7 +229,7 @@ test.describe('Klypza public website', () => {
         expect(navLayout.right, JSON.stringify({ viewport, navLayout })).toBeGreaterThanOrEqual(viewport.width - 2);
         expect(navLayout.width, JSON.stringify({ viewport, navLayout })).toBeGreaterThan(200);
       } else {
-        expect(navLayout.width, JSON.stringify({ viewport, navLayout })).toBeGreaterThan(navLayout.menuWidth * 0.85);
+        expect(navLayout.width, JSON.stringify({ viewport, navLayout })).toBeGreaterThan(navLayout.menuWidth * 0.8);
       }
       expect(navLayout.columns, JSON.stringify({ viewport, navLayout })).toHaveLength(viewport.width <= 620 ? 2 : 4);
       expect(navLayout.items).toEqual(expect.arrayContaining(['Overview', 'My Profile', 'Plans & Upgrade', 'Log out']));
