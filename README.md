@@ -1,35 +1,27 @@
 # Klypza
 
-**A browser-based downloader for supported public videos from TikTok, Instagram Reels, Facebook Reels, YouTube Shorts, and Pinterest.**
+Klypza is a public downloader for supported TikTok, Instagram, Facebook, YouTube and Pinterest videos. Visitors choose a platform, paste one direct public video URL, process it, wait ten seconds, and download an available quality. No account or subscription is required.
 
-Website: https://klypza.web.id/
+Production: https://klypza.web.id/
 
-Klypza lets users process public video post links, select available video files, and download results individually or in ZIP batches. Account plans, daily download limits, and batch limits are managed through the Klypza account dashboard.
+## Runtime
 
-## Core features
+- Cloudflare Worker: `cloudflare/worker.mjs`
+- Cloudflare D1: `KLYPZA_DB` stores short-lived abuse counters and daily aggregate statistics
+- SaveAPI: provider for video information and downloads; `SAVEAPI_KEY` stays server-side
+- Cloudflare Web Analytics: optional official beacon when `CF_WEB_ANALYTICS_TOKEN` is configured
+- Monetag: layout slot only; no script or zone ID is installed
 
-- Multi-platform public video link processing
-- Batch processing with plan-based limits
-- Individual downloads and ZIP exports
-- Account dashboard, usage history, and subscription management
-- Paddle-powered subscription checkout
-- Cloudflare Workers runtime with D1 storage
+Historical account, payment and download tables and their implementation remain in the repository for a controlled cleanup. The public routes and account APIs are closed. No historical table is dropped by this change.
 
-## Plans
+## Local checks
 
-- **7-day trial:** 10 downloads per day, 5 videos per batch
-- **Weekly:** 25 downloads per day, 5 videos per batch
-- **Standard:** 60 downloads per day, 15 videos per batch
-- **Premium:** 100 downloads per day, 25 videos per batch
+```sh
+node --check cloudflare/worker.mjs
+NODE_OPTIONS=--experimental-sqlite npm run test:unit
+npx wrangler@4.162.0 deploy --dry-run --outdir /tmp/klypza-build
+```
 
-## Technology
+Set `BASE_URL` to an isolated local Worker before running `npm run test:e2e`. The default Playwright target is production. Do not use production SaveAPI credentials for local tests.
 
-- Cloudflare Workers
-- Cloudflare D1
-- Paddle Billing
-- SaveAPI
-- Playwright end-to-end tests
-
-## Usage and responsibility
-
-Only process public video posts that you own or have permission to download. Respect copyright, privacy, and the terms of the source platforms.
+Only save videos you own or have permission to download. Copyright remains with the original creator, and each platform’s terms apply.

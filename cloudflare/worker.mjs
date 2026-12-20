@@ -12,6 +12,10 @@ const VID_EXT = /\.(mp4|mov|webm|m4v|mkv)(\?|#|$)/i;
 const AUD_EXT = /\.(mp3|m4a|aac|wav|ogg)(\?|#|$)/i;
 
 const enc = new TextEncoder();
+// Short-lived, per-isolate metadata reuse. No media bytes are cached.
+const publicPreviews = new Map();
+const PUBLIC_PREVIEW_TTL = 60_000;
+let publicSchemaReady;
 const DASHBOARD_LAYOUT_OVERRIDE = `<style id="dashboard-layout-override">
 #dashboardCard{grid-template-columns:minmax(0,1fr) 236px!important;column-gap:28px!important;align-items:start!important}
 #dashboardCard>.dashboard-welcome,#dashboardCard>#emailVerifyNotice{grid-column:1/-1!important}
@@ -699,16 +703,27 @@ const INFO_PAGES = {
     ]
   }
 };
-function infoPageResponse(slug){
+// Public product copy. Keep historical account and billing data untouched.
+Object.assign(INFO_PAGES, {
+  about:{title:'About Klypza',description:'About the public Klypza social video downloader.',heading:'About Klypza',intro:'Klypza helps you process one supported public video link at a time, without an account.',sections:[{heading:'Supported content',text:'TikTok videos, Instagram and Facebook Reels, YouTube videos and Shorts, and Pinterest video Pins may work when the source and processing provider make them available.'},{heading:'Independent service',text:'Klypza is not affiliated with the supported platforms. Their terms and the rights of original creators still apply.'}]},
+  contact:{title:'Contact Klypza',description:'Contact Klypza about support, privacy or copyright.',heading:'Contact Klypza',intro:'Email klypza.contact@gmail.com for help with public links or service questions.',sections:[{heading:'Helpful details',text:'Include the platform, link type and error message. Do not send passwords, session cookies or payment details.'},{heading:'Copyright and privacy',text:'Use the subject Copyright concern or Privacy request so your message can be routed appropriately.'}]},
+  'privacy-policy':{title:'Privacy Policy',description:'How Klypza handles public downloader requests and aggregate statistics.',heading:'Privacy Policy',intro:'The public downloader does not require an account. This page describes data used to run and protect it.',sections:[{heading:'Video requests',text:'A submitted public video URL is sent to SaveAPI to process the request. Klypza does not permanently store video files.'},{heading:'Security and statistics',text:'A short-lived keyed hash of the request IP is used to limit abuse and estimate unique visitors. Daily aggregate counts include processing attempts, successes, failures and platforms. Raw IP addresses are not stored in these tables.'},{heading:'Cloudflare and cookies',text:'Cloudflare handles website delivery and may process technical request data under its own policies. The public downloader does not need a sign-in cookie. Historical account records remain retained while the former account system is retired.'},{heading:'Advertising',text:'No advertising network script is currently installed. If advertising is enabled later, this policy will be updated before activation.'},{heading:'Privacy requests',text:'Email klypza.contact@gmail.com with Privacy request in the subject. Do not include sensitive credentials.'}]},
+  terms:{title:'Terms of Use',description:'Terms for using the public Klypza video downloader responsibly.',heading:'Terms of Use',intro:'Use Klypza only for supported public content that you own or have permission to save.',sections:[{heading:'Your responsibility',text:'Respect copyright, privacy, platform terms and applicable laws. Do not use this service to bypass private content or access controls.'},{heading:'Service limitations',text:'One public video link can be processed per request. Availability and quality depend on the platform and provider. A link may be unavailable, restricted or unsupported.'},{heading:'Abuse protection',text:'Automated or excessive requests may be limited to protect the service. This is an internal security measure, not a user download plan.'},{heading:'Contact',text:'Email klypza.contact@gmail.com with service questions.'}]},
+  'how-it-works':{title:'How It Works',description:'How to process a public video link with Klypza.',heading:'How It Works',intro:'Choose a platform, paste one direct public video URL and select Process video.',sections:[{heading:'Processing',text:'Klypza checks the URL and asks its provider for available video information. Unsupported, private and profile links cannot be processed.'},{heading:'Download',text:'After a successful result, wait ten seconds. Choose a quality if multiple options appear, then use the Klypza Download link. Links expire after a short time.'}]},
+  faq:{title:'Frequently Asked Questions',description:'Answers about Klypza public video links, downloads and limitations.',heading:'Frequently Asked Questions',intro:'Quick answers for using the public downloader.',sections:[{heading:'Do I need an account?',text:'No. The public downloader works without registration or a subscription.'},{heading:'Why did my link fail?',text:'The link may point to a profile, private or removed content, an unsupported post type, or a video temporarily unavailable from the provider.'},{heading:'Why are some qualities missing?',text:'Only qualities returned by the provider for that video appear. Processing the same link again will not create unavailable qualities.'},{heading:'Can I save any video?',text:'Only save videos you own or have permission to download. Copyright remains with the creator and platform terms apply.'}]},
+  'supported-platforms':{title:'Supported Platforms',description:'Public video URL types supported by Klypza.',heading:'Supported Platforms',intro:'Klypza supports direct public video links from five platforms.',sections:[{heading:'TikTok',text:'Direct video post links and supported short links.'},{heading:'Instagram',text:'Public Reel links.'},{heading:'Facebook',text:'Public Reel links and supported short links.'},{heading:'YouTube',text:'Public video and Shorts links. Available qualities depend on the provider.'},{heading:'Pinterest',text:'Public video Pin links and supported short links.'}]},
+  takedown:{title:'Report Content or Takedown',description:'Report copyright or content concerns to Klypza.',heading:'Report Content or Takedown',intro:'Send content or copyright concerns to klypza.contact@gmail.com with Takedown request in the subject.',sections:[{heading:'What to include',text:'Provide the URL involved, the work or right at issue, your relationship to it, a description of the concern and the action requested.'},{heading:'Review',text:'Klypza reviews sufficiently detailed reports and may request more information. Do not send passwords or unrelated personal data.'}]}
+});
+function infoPageResponse(slug,env){
   const page=INFO_PAGES[slug]; if(!page)return null;
   const base='https://klypza.web.id/'+slug;
   const esc=(v)=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const paragraphs=(page.sections||[]).map(section=>'<section class="content-section"><h2>'+esc(section.heading)+'</h2><p>'+esc(section.text)+'</p></section>').join('');
-  const nav=[['Home','/'],['Plans','/plans'],['About','/about'],['Contact','/contact'],['Privacy','/privacy-policy'],['Terms','/terms'],['Copyright','/copyright']];
+  const nav=[['Home','/'],['About','/about'],['How it works','/how-it-works'],['FAQ','/faq'],['Platforms','/supported-platforms'],['Contact','/contact'],['Privacy','/privacy-policy'],['Terms','/terms'],['Copyright','/copyright'],['Report content','/takedown']];
   const navHtml=nav.map(([label,path])=>'<a href="'+path+'"'+(path==='/'+slug?' aria-current="page"':'')+'>'+label+'</a>').join('');
   const schema=JSON.stringify({'@context':'https://schema.org','@type':'WebPage','name':page.title+' | Klypza','url':base,'description':page.description,'isPartOf':{'@type':'WebSite','name':'Klypza','url':'https://klypza.web.id/'}});
   const body='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(page.title)+' | Klypza</title><meta name="description" content="'+esc(page.description)+'"><meta name="robots" content="index,follow,max-image-preview:large"><link rel="canonical" href="'+base+'"><meta property="og:type" content="website"><meta property="og:site_name" content="Klypza"><meta property="og:url" content="'+base+'"><meta property="og:title" content="'+esc(page.title)+' | Klypza"><meta property="og:description" content="'+esc(page.description)+'"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="'+esc(page.title)+' | Klypza"><meta name="twitter:description" content="'+esc(page.description)+'"><meta name="theme-color" content="#111936"><link rel="icon" href="/brand-icon.webp?v=2" type="image/webp"><link rel="apple-touch-icon" href="/brand-icon.webp?v=2"><script type="application/ld+json">'+schema+'</script><style>*{box-sizing:border-box}body{margin:0;background:#f7f8fd;color:#111936;font:16px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}.wrap{max-width:900px;margin:0 auto;padding:28px 22px 56px}.brand{display:inline-flex;align-items:center;text-decoration:none}.brand img{display:block;width:190px;height:auto;max-height:56px;object-fit:contain}.nav{display:flex;flex-wrap:wrap;gap:10px 18px;margin:22px 0 34px;padding:14px 0;border-top:1px solid #e5e8f2;border-bottom:1px solid #e5e8f2}.nav a,.back{color:#245fc5;font-weight:650;text-decoration:none}.nav a[aria-current=page]{color:#111936;text-decoration:underline;text-underline-offset:5px}.card,.content-section{background:#fff;border:1px solid #e5e8f2;border-radius:18px;padding:clamp(22px,4vw,38px);box-shadow:0 12px 36px #1d284e0b}.card h1{font-size:clamp(2rem,5vw,2.8rem);line-height:1.15;letter-spacing:-.04em;margin:8px 0 14px}.intro{font-size:1.08rem;color:#46536d}.content-section{margin-top:16px;box-shadow:none}.content-section h2{font-size:1.2rem;line-height:1.3;margin:0 0 8px}.content-section p{margin:0;color:#536078}.back{display:inline-block;margin-top:26px}@media(max-width:520px){.wrap{padding:20px 14px 40px}.nav{gap:9px 13px}.card,.content-section{border-radius:14px}}</style></head><body><main class="wrap"><a class="brand" href="/" aria-label="Klypza home"><img src="/brand-wordmark.webp" alt="Klypza" width="190" height="52"></a><nav class="nav" aria-label="Main navigation">'+navHtml+'</nav><article class="card"><h1>'+esc(page.heading)+'</h1><p class="intro">'+esc(page.intro)+'</p></article>'+paragraphs+'<a class="back" href="/">← Back to Klypza home</a></main></body></html>';
-  return new Response(body,{headers:securityHeaders({'content-type':'text/html; charset=utf-8','cache-control':'public,max-age=3600'})});
+  return new Response(body.replace('</head>',webAnalyticsTag(env)+'</head>'),{headers:securityHeaders({'content-type':'text/html; charset=utf-8','cache-control':'public,max-age=3600'})});
 }
 async function publicStats(env){if(!env.KLYPZA_DB)return json({users:0,downloads:0});const [u,d]=await Promise.all([env.KLYPZA_DB.prepare('SELECT COUNT(*) AS total FROM users').first(),env.KLYPZA_DB.prepare('SELECT COUNT(*) AS total FROM usage_events').first()]);return json({users:Number(u?.total||0),downloads:Number(d?.total||0)});}
 export function isValidPaddleTimestamp(value){ return /^\d{1,12}$/.test(String(value)); }
@@ -1406,51 +1421,124 @@ async function notifyExpiredTrials(env){
 }
 
 
-function publicDownloaderPage(){
-  return \`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Free Social Video Downloader | Klypza</title><meta name="description" content="Process one supported public video link from TikTok, Instagram Reels, Facebook Reels, YouTube or Pinterest with Klypza."><meta name="robots" content="index,follow,max-image-preview:large"><link rel="canonical" href="https://klypza.web.id/"><style>
-  *{box-sizing:border-box}body{margin:0;background:#f6f8fd;color:#111936;font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}header{background:#0b153d;color:#fff;padding:18px 22px}.nav{max-width:1050px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:18px}.brand{font-size:1.35rem;font-weight:850;letter-spacing:-.04em}.nav a{color:#dce5ff;text-decoration:none;margin-left:18px}.hero{padding:58px 20px 32px;text-align:center;background:linear-gradient(145deg,#0b153d,#172c72);color:#fff}.hero h1{font-size:clamp(2.2rem,6vw,4rem);line-height:1.08;max-width:820px;margin:0 auto 16px}.hero p{max-width:680px;margin:auto;color:#d5def5}.wrap{max-width:850px;margin:0 auto;padding:28px 18px 60px}.tool{background:#fff;border:1px solid #e2e7f2;border-radius:22px;padding:clamp(20px,4vw,36px);box-shadow:0 18px 50px #17255412}.platforms{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:18px 0}.platform{border:1px solid #dfe5f1;border-radius:12px;background:#fff;padding:12px 6px;font-weight:700}.platform.active{border-color:#2563d8;background:#edf4ff;color:#174f9f}label{font-weight:750;display:block;margin:18px 0 7px}input{width:100%;padding:15px;border:1px solid #cbd5e5;border-radius:12px;font:inherit}button#process{width:100%;margin-top:16px;padding:15px;border:0;border-radius:12px;background:#245fc5;color:#fff;font-weight:800;font-size:1rem}.status{margin-top:18px;text-align:center;color:#5c6880}.result{margin-top:20px}.item{display:flex;align-items:center;gap:12px;border:1px solid #e6eaf2;border-radius:13px;padding:12px;margin-top:9px}.meta{flex:1;min-width:0}.download{display:inline-flex;padding:10px 13px;border-radius:9px;background:#edf4ff;color:#174f9f;text-decoration:none;font-weight:800}.legal{text-align:center;color:#6c768b;font-size:.78rem;margin:16px auto 0;max-width:620px}.info{margin-top:22px;background:#fff;border:1px solid #e2e7f2;border-radius:18px;padding:22px}.countdown{font-weight:800;color:#245fc5}@media(max-width:650px){.platforms{grid-template-columns:repeat(2,1fr)}.platform:last-child{grid-column:span 2}.item{align-items:flex-start;flex-direction:column}.download{width:100%;justify-content:center}.nav nav{display:none}}</style></head><body>
-  <header><div class="nav"><div class="brand">Klypza</div><nav><a href="/about">About</a><a href="/privacy-policy">Privacy</a><a href="/terms">Terms</a><a href="/copyright">Copyright</a></nav></div></header>
-  <section class="hero"><h1>Download supported public videos, one link at a time.</h1><p>No account, subscription or download quota. Choose a platform, paste one public video link and process it securely.</p></section>
+function webAnalyticsTag(env){
+  const token=String(env.CF_WEB_ANALYTICS_TOKEN||'');
+  return /^[a-f0-9]{32}$/i.test(token)?'<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon=\'{"token":"'+token+'"}\'></script>':'';
+}
+
+function publicDownloaderPage(env){
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Free Social Video Downloader | Klypza</title><meta name="description" content="Process one supported public video link from TikTok, Instagram Reels, Facebook Reels, YouTube or Pinterest with Klypza."><meta name="robots" content="index,follow,max-image-preview:large"><link rel="canonical" href="https://klypza.web.id/"><meta property="og:type" content="website"><meta property="og:site_name" content="Klypza"><meta property="og:url" content="https://klypza.web.id/"><meta property="og:title" content="Free Social Video Downloader | Klypza"><meta property="og:description" content="Process one supported public video link from TikTok, Instagram, Facebook, YouTube or Pinterest."><link rel="icon" href="/brand-icon.webp" type="image/webp"><style>
+  *{box-sizing:border-box}body{margin:0;background:#f6f8fd;color:#111936;font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}header{background:#0b153d;color:#fff;padding:18px 22px}.nav{max-width:1050px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:18px}.brand{font-size:1.35rem;font-weight:850;letter-spacing:-.04em}.nav a{color:#dce5ff;text-decoration:none;margin-left:18px}.hero{padding:58px 20px 32px;text-align:center;background:linear-gradient(145deg,#0b153d,#172c72);color:#fff}.hero h1{font-size:clamp(2.2rem,6vw,4rem);line-height:1.08;max-width:820px;margin:0 auto 16px}.hero p{max-width:680px;margin:auto;color:#d5def5}.wrap{max-width:850px;margin:0 auto;padding:28px 18px 60px}.tool{background:#fff;border:1px solid #e2e7f2;border-radius:22px;padding:clamp(20px,4vw,36px);box-shadow:0 18px 50px #17255412}.platforms{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:18px 0}.platform{border:1px solid #dfe5f1;border-radius:12px;background:#fff;padding:12px 6px;font-weight:700}.platform.active{border-color:#2563d8;background:#edf4ff;color:#174f9f}label{font-weight:750;display:block;margin:18px 0 7px}input{width:100%;padding:15px;border:1px solid #cbd5e5;border-radius:12px;font:inherit}button#process{width:100%;margin-top:16px;padding:15px;border:0;border-radius:12px;background:#245fc5;color:#fff;font-weight:800;font-size:1rem}.status{margin-top:18px;text-align:center;color:#5c6880}.result{margin-top:20px}.item{display:flex;align-items:center;gap:12px;border:1px solid #e6eaf2;border-radius:13px;padding:12px;margin-top:9px}.meta{flex:1;min-width:0}.download{display:inline-flex;padding:10px 13px;border-radius:9px;background:#edf4ff;color:#174f9f;text-decoration:none;font-weight:800}.legal{text-align:center;color:#6c768b;font-size:.78rem;margin:16px auto 0;max-width:620px}.info{margin-top:22px;background:#fff;border:1px solid #e2e7f2;border-radius:18px;padding:22px}.countdown{font-weight:800;color:#245fc5}.ad-slot{min-height:90px;margin:24px auto 0;text-align:center;color:#6c768b;font-size:.75rem}.ad-slot:empty{display:none}@media(max-width:650px){.platforms{grid-template-columns:repeat(2,1fr)}.platform:last-child{grid-column:span 2}.item{align-items:flex-start;flex-direction:column}.download{width:100%;justify-content:center}.nav nav{display:none}}</style></head><body>
+  <header><div class="nav"><a class="brand" href="/">Klypza</a><nav aria-label="Main navigation"><a href="/how-it-works">Help</a><a href="/faq">FAQ</a><a href="/supported-platforms">Platforms</a><a href="/about">About</a></nav></div></header>
+  <section class="hero"><h1>Download supported public videos, one link at a time.</h1><p>No account or subscription. Choose a platform, paste one public video link and process it securely.</p></section>
   <main class="wrap"><section class="tool"><h2>Video downloader</h2><div class="platforms" id="platforms"><button class="platform active" data-platform="TikTok">TikTok</button><button class="platform" data-platform="Instagram">Instagram</button><button class="platform" data-platform="Facebook">Facebook</button><button class="platform" data-platform="YouTube">YouTube</button><button class="platform" data-platform="Pinterest">Pinterest</button></div>
   <label for="videoUrl">Public video link</label><input id="videoUrl" type="url" inputmode="url" maxlength="2000" placeholder="https://..." autocomplete="off"><button id="process" type="button">Process video</button><div class="status" id="status" role="status"></div><div class="result" id="result"></div><p class="legal">Only save videos you own or have permission to download. Copyright remains with the original creator, and each platform’s terms apply.</p></section>
-  <section class="info"><h2>How it works</h2><p>Klypza accepts one supported public video URL per request. After the video is processed, a short waiting period is applied before download links become available. Private, restricted or unsupported content cannot be processed.</p></section></main>
+  <section class="info"><h2>How it works</h2><p>Choose TikTok, Instagram, Facebook, YouTube or Pinterest. Paste one direct public video post URL and process it. After a successful result, wait 10 seconds and choose an available quality. Private, restricted, profile and unsupported links cannot be processed.</p><p><a href="/how-it-works">Read the help guide</a> or <a href="/faq">common questions</a>.</p></section><div class="ad-slot" id="ad-slot" data-network="monetag" aria-label="Advertisement"></div><footer class="legal"><a href="/privacy-policy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/copyright">Copyright</a> · <a href="/takedown">Report content</a> · <a href="/contact">Contact</a></footer></main>
 <script>
-(function(){var selected='TikTok',busy=false;var input=document.getElementById('videoUrl'),status=document.getElementById('status'),result=document.getElementById('result'),process=document.getElementById('process');
+(function(){var selected='TikTok',busy=false,timer=null;var input=document.getElementById('videoUrl'),status=document.getElementById('status'),result=document.getElementById('result'),process=document.getElementById('process');
 document.querySelectorAll('.platform').forEach(function(b){b.onclick=function(){selected=b.dataset.platform;document.querySelectorAll('.platform').forEach(function(x){x.classList.toggle('active',x===b)});input.focus();}});
 function esc(v){return String(v||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-process.onclick=async function(){if(busy)return;var url=input.value.trim();if(!url){status.textContent='Paste one public video link first.';input.focus();return}busy=true;process.disabled=true;result.innerHTML='';status.textContent='Processing video…';try{var r=await fetch('/api/public/download?url='+encodeURIComponent(url)+'&platform='+encodeURIComponent(selected),{headers:{Accept:'application/json'}});var d=await r.json();if(!r.ok)throw Error(d.message||'The video could not be processed.');var items=Array.isArray(d.items)?d.items:[];if(!items.length)throw Error('No downloadable video was found.');var wait=10;status.innerHTML='Video ready. Download links unlock in <span class="countdown">'+wait+'</span> seconds.';var timer=setInterval(function(){wait--;var n=document.querySelector('.countdown');if(n)n.textContent=wait;if(wait<=0){clearInterval(timer);status.textContent='Ready to download.';result.innerHTML='<h3>'+esc(d.title||'Video')+'</h3>'+items.map(function(it){return '<div class="item"><div class="meta"><strong>'+esc(it.quality||'Video')+'</strong><div>'+esc(it.name||'video.mp4')+'</div></div><a class="download" href="'+esc(it.file)+'">Download</a></div>'}).join('')}},1000);}catch(e){status.textContent=e.message||'Unable to process this link.'}finally{busy=false;process.disabled=false}};
-})();</script></body></html>\`;
+process.onclick=async function(){if(busy)return;if(timer){clearInterval(timer);timer=null}var url=input.value.trim();if(!url){status.textContent='Paste one public video link first.';input.focus();return}busy=true;process.disabled=true;result.innerHTML='';status.textContent='Processing video…';try{var r=await fetch('/api/public/download?url='+encodeURIComponent(url)+'&platform='+encodeURIComponent(selected),{headers:{Accept:'application/json'}});var d=await r.json();if(!r.ok)throw Error(d.message||'The video could not be processed.');var items=Array.isArray(d.items)?d.items:[];if(!items.length)throw Error('No downloadable video was found.');var wait=10;status.innerHTML='Video ready. Download links unlock in <span class="countdown">'+wait+'</span> seconds.';timer=setInterval(function(){wait--;var n=document.querySelector('.countdown');if(n)n.textContent=wait;if(wait<=0){clearInterval(timer);timer=null;status.textContent='Ready to download.';result.innerHTML='<h3>'+esc(d.title||'Video')+'</h3>'+items.map(function(it){return '<div class="item"><div class="meta"><strong>'+esc(it.quality||'Video')+'</strong><div>'+esc(it.name||'video.mp4')+'</div></div><a class="download" href="'+esc(it.file)+'">Download</a></div>'}).join('')}},1000);}catch(e){status.textContent=e.message||'Unable to process this link.'}finally{busy=false;process.disabled=false}};
+})();</script></body></html>`.replace('</head>',webAnalyticsTag(env)+'</head>');
+}
+
+function ensurePublicSchema(env) {
+  if (!publicSchemaReady) publicSchemaReady = env.KLYPZA_DB.batch([
+    env.KLYPZA_DB.prepare("CREATE TABLE IF NOT EXISTS public_request_limits (visitor_hash TEXT NOT NULL, window_start INTEGER NOT NULL, requests INTEGER NOT NULL DEFAULT 1, PRIMARY KEY(visitor_hash,window_start))"),
+    env.KLYPZA_DB.prepare("CREATE TABLE IF NOT EXISTS public_daily_stats (day TEXT NOT NULL, platform TEXT NOT NULL, visitors INTEGER NOT NULL DEFAULT 0, processing_attempts INTEGER NOT NULL DEFAULT 0, successful_downloads INTEGER NOT NULL DEFAULT 0, failed_downloads INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(day,platform))"),
+    env.KLYPZA_DB.prepare("CREATE TABLE IF NOT EXISTS public_daily_visitors (day TEXT NOT NULL, visitor_hash TEXT NOT NULL, PRIMARY KEY(day,visitor_hash))")
+  ]).catch(error => { publicSchemaReady = null; throw error; });
+  return publicSchemaReady;
+}
+
+async function recordPublicVisit(request,env) {
+  if (!env.KLYPZA_DB || !env.SAVEAPI_KEY) return;
+  try {
+    await ensurePublicSchema(env);
+    const ip=request.headers.get('CF-Connecting-IP');
+    if (!ip) return;
+    const day=new Date().toISOString().slice(0,10);
+    const hash=await hmac(env.SAVEAPI_KEY,day+':'+ip);
+    const inserted=await env.KLYPZA_DB.prepare("INSERT OR IGNORE INTO public_daily_visitors(day,visitor_hash) VALUES(?,?)").bind(day,hash).run();
+    if (inserted.meta?.changes) await env.KLYPZA_DB.prepare("INSERT INTO public_daily_stats(day,platform,visitors) VALUES(?,'all',1) ON CONFLICT(day,platform) DO UPDATE SET visitors=visitors+1").bind(day).run();
+  } catch(error) { console.error('PUBLIC_ANALYTICS_ERROR',String(error)); }
+}
+
+async function recordPublicAttempt(env,request,url,status) {
+  if (!env.KLYPZA_DB) return;
+  try {
+    await ensurePublicSchema(env);
+    const day=new Date().toISOString().slice(0,10), platform=String(url.searchParams.get('platform')||'unknown');
+    const name=['TikTok','Instagram','Facebook','YouTube','Pinterest'].includes(platform)?platform:'unknown';
+    await env.KLYPZA_DB.prepare("INSERT INTO public_daily_stats(day,platform,processing_attempts,failed_downloads) VALUES(?,?,1,?) ON CONFLICT(day,platform) DO UPDATE SET processing_attempts=processing_attempts+1,failed_downloads=failed_downloads+excluded.failed_downloads").bind(day,name,status>=400?1:0).run();
+  } catch(error) { console.error('PUBLIC_ANALYTICS_ERROR',String(error)); }
+}
+
+async function recordPublicDownload(env,platform) {
+  if (!env.KLYPZA_DB) return;
+  try {
+    await ensurePublicSchema(env);
+    await env.KLYPZA_DB.prepare("INSERT INTO public_daily_stats(day,platform,successful_downloads) VALUES(?,?,1) ON CONFLICT(day,platform) DO UPDATE SET successful_downloads=successful_downloads+1").bind(new Date().toISOString().slice(0,10),platform).run();
+  } catch(error) { console.error('PUBLIC_ANALYTICS_ERROR',String(error)); }
+}
+
+async function purgePublicSecurityRows(env) {
+  if (!env.KLYPZA_DB) return;
+  await ensurePublicSchema(env);
+  await env.KLYPZA_DB.batch([
+    env.KLYPZA_DB.prepare("DELETE FROM public_request_limits WHERE window_start<?").bind(Date.now()-86400000),
+    env.KLYPZA_DB.prepare("DELETE FROM public_daily_visitors WHERE day<?").bind(new Date(Date.now()-2*86400000).toISOString().slice(0,10))
+  ]);
 }
 
 async function publicRateLimit(request,env){
-  if(!env.KLYPZA_DB)return {ok:true};
+  if(!env.KLYPZA_DB)return {ok:false,retryAfter:60};
   const ip=String(request.headers.get('CF-Connecting-IP')||'unknown');
-  const fingerprint=await hmac(String(env.SAVEAPI_KEY||'klypza'),ip);
-  await env.KLYPZA_DB.prepare("CREATE TABLE IF NOT EXISTS public_request_limits (visitor_hash TEXT NOT NULL, window_start INTEGER NOT NULL, requests INTEGER NOT NULL DEFAULT 1, PRIMARY KEY(visitor_hash,window_start))").run();
+  if(ip==='unknown')return {ok:false,retryAfter:60};
+  const fingerprint=await hmac(env.SAVEAPI_KEY,ip);
+  await ensurePublicSchema(env);
   const windowStart=Math.floor(Date.now()/600000)*600000;
   await env.KLYPZA_DB.prepare("INSERT INTO public_request_limits(visitor_hash,window_start,requests) VALUES(?,?,1) ON CONFLICT(visitor_hash,window_start) DO UPDATE SET requests=requests+1").bind(fingerprint,windowStart).run();
   const row=await env.KLYPZA_DB.prepare("SELECT requests FROM public_request_limits WHERE visitor_hash=? AND window_start=?").bind(fingerprint,windowStart).first();
-  if(Math.random()<0.02)await env.KLYPZA_DB.prepare("DELETE FROM public_request_limits WHERE window_start<?").bind(windowStart-86400000).run();
   return {ok:Number(row?.requests||0)<=20,retryAfter:Math.max(1,Math.ceil((windowStart+600000-Date.now())/1000))};
 }
 
 async function handlePublicDownload(url,env,request){
   if(request.method!=='GET')return json({error:'method_not_allowed'},405,{'allow':'GET'});
   if(!env.SAVEAPI_KEY)return json({error:'not_configured',message:'The video service is temporarily unavailable.'},503);
-  const limited=await publicRateLimit(request,env);if(!limited.ok)return json({error:'rate_limited',message:'Too many automated requests. Please wait a few minutes and try again.'},429,{'Retry-After':String(limited.retryAfter)});
   const target=String(url.searchParams.get('url')||'').trim();let parsed;
-  try{parsed=new URL(target);if(!/^https?:$/.test(parsed.protocol)||target.length>2000)throw new Error('bad')}catch{return json({error:'bad_url',message:'Paste one complete public video URL beginning with https://'},400)}
+  try{parsed=new URL(target);if(parsed.protocol!=='https:'||parsed.username||parsed.password||target.length>2000||url.searchParams.getAll('url').length!==1)throw new Error('bad')}catch{return json({error:'bad_url',message:'Paste one complete public video URL beginning with https://'},400)}
   const platform=detectPlatform(parsed.hostname);if(!platform)return json({error:'unsupported',message:'Unsupported platform. Use TikTok, Instagram, Facebook, YouTube or Pinterest.'},400);
   if(!isSupportedVideoUrl(platform,parsed)||isProfileLink(platform,parsed))return json({error:'unsupported_video_url',message:'Paste a direct supported public video post URL, not a profile page.'},422);
-  const chosen=String(url.searchParams.get('platform')||'');if(chosen&&chosen!==platform)return json({error:'platform_mismatch',message:'The selected platform does not match this link.'},400);
+  const chosen=String(url.searchParams.get('platform')||'');if(chosen!==platform||url.searchParams.getAll('platform').length!==1)return json({error:'platform_mismatch',message:'The selected platform does not match this link.'},400);
+  let limited;try{limited=await publicRateLimit(request,env)}catch{return json({error:'temporary_error',message:'The service is temporarily unavailable. Please try again.'},503)}
+  if(!limited.ok)return json({error:'rate_limited',message:'Too many requests. Please wait a few minutes and try again.'},429,{'Retry-After':String(limited.retryAfter)});
+  const key=platform+':'+parsed.href,now=Date.now(),cached=publicPreviews.get(key);
+  if(cached&&cached.expires>now)return (await cached.promise).clone();
+  const promise=resolvePublicPreview(platform,parsed,env);
+  publicPreviews.set(key,{expires:now+PUBLIC_PREVIEW_TTL,promise});
+  if(publicPreviews.size>100)for(const [k,v] of publicPreviews)if(v.expires<=now)publicPreviews.delete(k);
+  promise.then(response=>{if(!response.ok)publicPreviews.delete(key)},()=>publicPreviews.delete(key));
+  return (await promise).clone();
+}
+
+function publicSaveApiError(data,status,retryAfter) {
+  const code=String(data?.error?.code||'');
+  if(status===429||['RATE_LIMITED','QUOTA_EXCEEDED'].includes(code))return json({error:'upstream_limit',message:'The video service is busy. Please try again later.'},503,retryAfter?{'Retry-After':retryAfter}:{});
+  if(['PRIVATE_CONTENT','MEDIA_NOT_FOUND'].includes(code))return json({error:'unavailable',message:'This video is private, restricted or unavailable.'},422);
+  if(['INVALID_URL','UNSUPPORTED_PLATFORM','INVALID_FORMAT'].includes(code))return json({error:'unsupported_video',message:'This video link or quality is not supported.'},422);
+  return json({error:'upstream_error',message:'The video provider could not process this link. Please try again later.'},502);
+}
+
+async function resolvePublicPreview(platform,parsed,env){
   if(platform==='YouTube')return handlePublicYouTube(parsed,env);
   const api=new URL('https://api.saveapi.org/v1/download');api.searchParams.set('url',parsed.href);let res;
   try{res=await fetchSaveApiPreview(api,env.SAVEAPI_KEY)}catch{return json({error:'upstream_timeout',message:'The video provider did not respond. Please try again shortly.'},504)}
   let data;try{data=await res.json()}catch{return unreadableSaveApiPreview(res)}
-  if(!res.ok||!data||data.success===false)return saveApiError(data,res.status,res.headers.get('Retry-After'));
+  if(!res.ok||!data||data.success===false)return publicSaveApiError(data,res.status,res.headers.get('Retry-After'));
   const out=normalize(data);out.items=out.items.filter(x=>x.type==='video');if(!out.items.length)return json({error:'no_video',message:'No supported public video was found.'},422);
   const expires=Date.now()+20*60*1000,items=[];
-  for(let i=0;i<out.items.length;i++){const it=out.items[i],ext=guessExt(it),name=\`\${platform}_\${slug(out.title)||'video'}_\${i+1}.\${ext}\`;const sig=await hmac(env.SAVEAPI_KEY,\`\${it.url}\\n\${name}\\n\${expires}\\n\`);items.push({quality:it.quality||'',name,file:\`/api/public/file?u=\${encodeURIComponent(it.url)}&n=\${encodeURIComponent(name)}&e=\${expires}&s=\${sig}\`})}
+  for(let i=0;i<out.items.length;i++){const it=out.items[i],ext=guessExt(it),name=`${platform}_${slug(out.title)||'video'}_${i+1}.${ext}`;const sig=await hmac(env.SAVEAPI_KEY,`${it.url}\n${name}\n${expires}\n`);items.push({quality:it.quality||'',name,file:`/api/public/file?u=${encodeURIComponent(it.url)}&n=${encodeURIComponent(name)}&e=${expires}&s=${sig}`})}
   return json({platform,title:out.title,author:out.author,items});
 }
 
@@ -1458,40 +1546,42 @@ async function handlePublicYouTube(parsed,env){
   const api=new URL('https://api.saveapi.org/v1/youtube/info');api.searchParams.set('url',parsed.href);let res;
   try{res=await fetchSaveApiPreview(api,env.SAVEAPI_KEY)}catch{return json({error:'upstream_timeout',message:'The video provider did not respond. Please try again shortly.'},504)}
   let data;try{data=await res.json()}catch{return unreadableSaveApiPreview(res)}
-  if(!res.ok||!data||data.success===false)return saveApiError(data,res.status,res.headers.get('Retry-After'));
+  if(!res.ok||!data||data.success===false)return publicSaveApiError(data,res.status,res.headers.get('Retry-After'));
   const root=data.data&&typeof data.data==='object'?data.data:data,formats=Array.isArray(root.formats)?root.formats:[],title=String(root.title||data.title||'YouTube video').slice(0,200),seen=new Set(),items=[],expires=Date.now()+20*60*1000;
-  for(const f of formats){const q=String(f?.quality||f?.label||f?.format||'').trim();if(!/^(144|240|360|480|720|1080)p$/i.test(q)||seen.has(q))continue;seen.add(q);const name=\`YouTube_\${slug(title)||'video'}_\${q}.mp4\`;const sig=await hmac(env.SAVEAPI_KEY,\`\${parsed.href}\\n\${name}\\n\${expires}\\n\${q}\`);items.push({quality:q,name,file:\`/api/public/file?u=\${encodeURIComponent(parsed.href)}&q=\${encodeURIComponent(q)}&n=\${encodeURIComponent(name)}&e=\${expires}&s=\${sig}\`})}
+  for(const f of formats){const q=String(f?.quality||f?.label||f?.format||'').trim();if(!/^(144|240|360|480|720|1080)p$/i.test(q)||seen.has(q))continue;seen.add(q);const name=`YouTube_${slug(title)||'video'}_${q}.mp4`;const sig=await hmac(env.SAVEAPI_KEY,`${parsed.href}\n${name}\n${expires}\n${q}`);items.push({quality:q,name,file:`/api/public/file?u=${encodeURIComponent(parsed.href)}&q=${encodeURIComponent(q)}&n=${encodeURIComponent(name)}&e=${expires}&s=${sig}`})}
   items.sort((a,b)=>parseInt(b.quality)-parseInt(a.quality));if(!items.length)return json({error:'no_video',message:'No supported YouTube video qualities were found.'},422);return json({platform:'YouTube',title,items});
 }
 
-async function handlePublicFile(url,env){
+async function handlePublicFile(url,env,request,ctx){
+  if(request.method!=='GET')return json({error:'method_not_allowed'},405,{allow:'GET'});
   if(!env.SAVEAPI_KEY)return json({error:'not_configured'},503);
   const target=url.searchParams.get('u')||'',rawName=url.searchParams.get('n')||'video.mp4',name=rawName.replace(/[^\w.\-]+/g,'_').slice(0,120),expires=Number(url.searchParams.get('e')||0),quality=String(url.searchParams.get('q')||''),sig=String(url.searchParams.get('s')||'');
   if(!expires||Date.now()>expires)return json({error:'expired',message:'This download link expired. Process the video again.'},410);
-  const expected=await hmac(env.SAVEAPI_KEY,\`\${target}\\n\${rawName}\\n\${expires}\\n\${quality}\`);if(!safeEqual(sig,expected))return json({error:'forbidden'},403);
+  const expected=await hmac(env.SAVEAPI_KEY,`${target}\n${rawName}\n${expires}\n${quality}`);if(!safeEqual(sig,expected))return json({error:'forbidden'},403);
   let src;try{src=new URL(target);if(!['https:','http:'].includes(src.protocol)||src.username||src.password||isPrivateHost(src.hostname))throw new Error('bad')}catch{return json({error:'bad_url'},400)}
+  let limited;try{limited=await publicRateLimit(request,env)}catch{return json({error:'temporary_error',message:'The service is temporarily unavailable.'},503)}
+  if(!limited.ok)return json({error:'rate_limited',message:'Too many requests. Please wait a few minutes and try again.'},429,{'Retry-After':String(limited.retryAfter)});
   let up;
   try{
-    if(detectPlatform(src.hostname)==='YouTube'){if(!/^(144|240|360|480|720|1080)p$/i.test(quality))return json({error:'invalid_quality'},400);const createUrl=new URL('https://api.saveapi.org/v1/youtube/create');createUrl.searchParams.set('url',src.href);createUrl.searchParams.set('quality',quality);const cr=await fetch(createUrl,{headers:{authorization:\`Bearer \${env.SAVEAPI_KEY}\`,accept:'application/json'},signal:AbortSignal.timeout(60000)});let made;try{made=await cr.json()}catch{return json({error:'bad_response'},502)}if(!cr.ok||made?.success===false)return saveApiError(made,cr.status,cr.headers.get('Retry-After'));const root=made.data&&typeof made.data==='object'?made.data:made,stream=root.url||root.download_url||root.downloadUrl;if(typeof stream!=='string')return json({error:'bad_response'},502);up=await fetchSafeMedia(stream)}
+    if(detectPlatform(src.hostname)==='YouTube'){if(!/^(144|240|360|480|720|1080)p$/i.test(quality))return json({error:'invalid_quality'},400);const createUrl=new URL('https://api.saveapi.org/v1/youtube/create');createUrl.searchParams.set('url',src.href);createUrl.searchParams.set('quality',quality);const cr=await fetch(createUrl,{headers:{authorization:`Bearer ${env.SAVEAPI_KEY}`,accept:'application/json'},signal:AbortSignal.timeout(60000)});let made;try{made=await cr.json()}catch{return json({error:'bad_response'},502)}if(!cr.ok||made?.success===false)return publicSaveApiError(made,cr.status,cr.headers.get('Retry-After'));const root=made.data&&typeof made.data==='object'?made.data:made,stream=root.url||root.download_url||root.downloadUrl;if(typeof stream!=='string')return json({error:'bad_response'},502);up=await fetchSafeMedia(stream)}
     else up=await fetchSafeMedia(src.href);
   }catch{return json({error:'upstream_error',message:'Could not retrieve the video file.'},502)}
   if(!up.ok||!up.body)return mediaUpstreamError(up.status);const size=Number(up.headers.get('content-length')||0);if(size>Number(env.MAX_PROXY_BYTES||19500000)){try{await up.body.cancel()}catch{}return json({error:'file_too_large',message:"This file exceeds Klypza's secure transfer limit."},413)}
-  const headers=new Headers();headers.set('content-type',up.headers.get('content-type')||'application/octet-stream');const len=up.headers.get('content-length');if(len)headers.set('content-length',len);headers.set('content-disposition',\`attachment; filename="\${name}"\`);headers.set('cache-control','no-store');headers.set('x-content-type-options','nosniff');return new Response(up.body,{status:200,headers});
+  const headers=new Headers();headers.set('content-type',up.headers.get('content-type')||'application/octet-stream');const len=up.headers.get('content-length');if(len)headers.set('content-length',len);headers.set('content-disposition',`attachment; filename="${name}"`);headers.set('cache-control','no-store');headers.set('x-content-type-options','nosniff');const limit=Number(env.MAX_PROXY_BYTES||19500000),reader=up.body.getReader();let transferred=0;
+  const body=new ReadableStream({async pull(controller){try{const {done,value}=await reader.read();if(done){controller.close();ctx?.waitUntil(recordPublicDownload(env,detectPlatform(src.hostname)||'unknown'));return}transferred+=value.byteLength;if(transferred>limit){await reader.cancel();controller.error(new Error('Transfer limit exceeded'));return}controller.enqueue(value)}catch(error){controller.error(error)}},cancel(reason){return reader.cancel(reason)}});
+  return new Response(body,{status:200,headers});
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
   const url = new URL(request.url);
   try {
     if (url.pathname === '/sw.js' && request.method === 'GET') return new Response("self.addEventListener('install',function(event){event.waitUntil(self.skipWaiting());});\\nself.addEventListener('activate',function(event){event.waitUntil((async function(){await self.registration.unregister();var clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});clients.forEach(function(client){client.navigate(client.url);});})());});\\n",{headers:securityHeaders({'content-type':'application/javascript; charset=utf-8','cache-control':'no-store','service-worker-allowed':'/'})});
     if (url.pathname === '/api/paddle/webhook') return await handlePaddleWebhook(request,env);
-    if (url.pathname === '/reset-password' && request.method === 'GET') return resetPasswordPage(url);
+
     if (url.pathname === '/index.html' && (request.method === 'GET' || request.method === 'HEAD')) return new Response(null,{status:301,headers:securityHeaders({'location':new URL('/',url).toString(),'cache-control':'public,max-age=3600'})});
-    if (url.pathname === '/' && (request.method === 'GET' || request.method === 'HEAD')) return new Response(publicDownloaderPage(),{headers:securityHeaders({'content-type':'text/html; charset=utf-8','cache-control':'no-cache'})});
-    if (['/login','/register','/dashboard','/plans'].includes(url.pathname)) {
-      let pageHtml = appPageHtml(url.pathname);
-      return new Response(pageHtml,{headers:securityHeaders({'content-type':'text/html; charset=utf-8','cache-control':'no-cache'})});
-    }
+    if (url.pathname === '/' && (request.method === 'GET' || request.method === 'HEAD')) { if(request.method==='GET')ctx?.waitUntil(recordPublicVisit(request,env)); return new Response(publicDownloaderPage(env),{headers:securityHeaders({'content-type':'text/html; charset=utf-8','cache-control':'no-cache'})}); }
+    if (['/login','/register','/dashboard','/plans','/reset-password'].includes(url.pathname)) return new Response(null,{status:302,headers:securityHeaders({location:'/', 'cache-control':'no-store'})});
     if (url.pathname === '/hero-wordmark-v2.svg') return new Response(`<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="620" height="124" viewBox="0 0 620 124" role="img" aria-labelledby="title desc">
 <title id="title">Klypza</title><desc id="desc">Original Klypza download emblem followed by the white wordmark with a blue violet accent on the K</desc>
@@ -1516,20 +1606,13 @@ export default {
 <text x="112" y="83" fill="#fff" font-family="Arial,Helvetica,sans-serif" font-size="78" font-weight="900" letter-spacing="-4">K</text><path d="M155 62l34 28h-29l-25-22z" fill="url(#kAccent)"/><text x="194" y="83" fill="#fff" font-family="Arial,Helvetica,sans-serif" font-size="78" font-weight="900" letter-spacing="-4">lypza</text></svg>`,{headers:{'content-type':'image/svg+xml; charset=utf-8','cache-control':'public,max-age=3600'}});
     if (url.pathname === '/klypza-mark.svg') return new Response("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" role=\"img\" aria-label=\"Klypza download logo\">\n<defs><linearGradient id=\"brand\" x1=\"12\" y1=\"12\" x2=\"88\" y2=\"88\" gradientUnits=\"userSpaceOnUse\"><stop stop-color=\"#08D5EE\"/><stop offset=\".48\" stop-color=\"#0877F5\"/><stop offset=\"1\" stop-color=\"#A800ED\"/></linearGradient></defs>\n<path d=\"M5 31h19M1 48h22M7 65h17\" fill=\"none\" stroke=\"url(#brand)\" stroke-width=\"6\" stroke-linecap=\"round\"/>\n<path d=\"M31 13c0-8 9-13 16-9l44 29c12 8 12 26 0 34L47 96c-7 5-16 0-16-9V13Z\" fill=\"url(#brand)\"/>\n<path d=\"M42 25c0-5 6-8 11-5l30 20c7 5 7 15 0 20L53 80c-5 3-11 0-11-6V25Z\" fill=\"#10204F\" opacity=\".96\"/>\n<path d=\"M60 29v24h-9l16 18 16-18h-9V29H60Z\" fill=\"#fff\"/>\n</svg>",{headers:{'content-type':'image/svg+xml; charset=utf-8','cache-control':'public,max-age=3600'}});
     if (url.pathname === '/robots.txt') return new Response('User-agent: *\nAllow: /\nSitemap: https://klypza.web.id/sitemap.xml\n',{headers:securityHeaders({'content-type':'text/plain; charset=utf-8','cache-control':'public,max-age=3600'})});
-    if (url.pathname === '/sitemap.xml') return new Response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://klypza.web.id/</loc></url><url><loc>https://klypza.web.id/plans</loc></url><url><loc>https://klypza.web.id/about</loc></url><url><loc>https://klypza.web.id/contact</loc></url><url><loc>https://klypza.web.id/privacy-policy</loc></url><url><loc>https://klypza.web.id/terms</loc></url><url><loc>https://klypza.web.id/copyright</loc></url></urlset>',{headers:{'content-type':'application/xml; charset=utf-8'}});
-    if (['/about','/contact','/privacy-policy','/terms','/copyright'].includes(url.pathname)) return infoPageResponse(url.pathname.slice(1));
-    if (url.pathname === '/api/public-stats' && request.method === 'GET') return await publicStats(env);
-    if(url.pathname==='/api/auth/verify-email' && request.method==='GET') return await verifyEmailToken(url,env);
-    if (url.pathname.startsWith('/api/auth/') || url.pathname === '/api/account' || url.pathname === '/api/account/profile' || url.pathname === '/api/account/password' || url.pathname === '/api/plans' || url.pathname === '/api/billing/config' || url.pathname === '/api/billing/checkout' || url.pathname === '/api/billing/portal' || url.pathname === '/api/batch/start') {
-      const response=await accountRouter(request,env,url); if(response)return response;
-    }
+    if (url.pathname === '/sitemap.xml') return new Response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+['/','/about','/how-it-works','/faq','/supported-platforms','/contact','/privacy-policy','/terms','/copyright','/takedown'].map(path=>'<url><loc>https://klypza.web.id'+path+'</loc></url>').join('')+'</urlset>',{headers:securityHeaders({'content-type':'application/xml; charset=utf-8'})});
+    if (['/about','/how-it-works','/faq','/supported-platforms','/contact','/privacy-policy','/terms','/copyright','/takedown'].includes(url.pathname)) { if(request.method==='GET')ctx?.waitUntil(recordPublicVisit(request,env)); return infoPageResponse(url.pathname.slice(1),env); }
+    if (url.pathname === '/api/public-stats') return json({error:'gone',message:'This legacy endpoint is unavailable.'},410);
+    if (url.pathname.startsWith('/api/auth/') || url.pathname.startsWith('/api/account') || url.pathname.startsWith('/api/billing/') || ['/api/plans','/api/batch/start','/api/download','/api/download/cancel','/api/download/complete','/api/file'].includes(url.pathname)) return json({error:'gone',message:'This account feature is no longer available.'},410);
     if (url.pathname === '/api/health') return health(env);
-    if (url.pathname === '/api/public/download') return await handlePublicDownload(url,env,request);
-    if (url.pathname === '/api/public/file') return await handlePublicFile(url,env);
-    if (url.pathname === '/api/download') return await handleDownload(url, env, request);
-    if (url.pathname === '/api/download/cancel' && request.method === 'POST') return await handleCancelDownload(request, env);
-    if (url.pathname === '/api/download/complete' && request.method === 'POST') return json({error:'deprecated',message:'Downloads are now charged automatically by the secure file endpoint.'},410);
-    if (url.pathname === '/api/file') return await handleFile(url, env, request);
+    if (url.pathname === '/api/public/download') { const response=await handlePublicDownload(url,env,request); ctx?.waitUntil(recordPublicAttempt(env,request,url,response.status)); return response; }
+    if (url.pathname === '/api/public/file') return await handlePublicFile(url,env,request,ctx);
     if (env.ASSETS) return env.ASSETS.fetch(request);
   } catch (err) {
     console.error('KLYPZA_WORKER_ERROR', err && err.stack ? err.stack : String(err));
@@ -1537,7 +1620,7 @@ export default {
   }
   return json({ error: 'not_found' }, 404);
   },
-  async scheduled(controller,env,ctx){ctx.waitUntil(Promise.all([notifyExpiredTrials(env),purgeExpiredPaidHistory(env),purgeExpiredOperationalRows(env)]));},
+  async scheduled(controller,env,ctx){ctx.waitUntil(purgePublicSecurityRows(env));},
 };
 
 function securityHeaders(extra = {}) { return { 'x-content-type-options':'nosniff', 'x-frame-options':'DENY', 'referrer-policy':'strict-origin-when-cross-origin', 'permissions-policy':'camera=(), microphone=(), geolocation=()', 'strict-transport-security':'max-age=31536000', ...extra }; }
