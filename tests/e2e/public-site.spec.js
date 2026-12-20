@@ -118,3 +118,29 @@ test('changing the input cancels a pending download and removes the old result',
   await page.locator('[data-platform="Pinterest"]').click();
   await expect(page.locator('#result')).toBeEmpty();
 });
+
+test('cancel countdown preserves the result and permits a later download',async({page})=>{
+  await page.clock.install();
+  let transfers=0;
+  let previews=0;
+  await page.route('**/api/public/file?**',route=>{transfers++;return route.fulfill({status:204})});
+  await page.route('**/api/public/download?**',route=>{
+    previews++;
+    return route.fulfill({contentType:'application/json',body:JSON.stringify({
+      platform:'TikTok',items:[{file:'/api/public/file?fixture=1'}]
+    })});
+  });
+  await page.goto('/');
+  await page.locator('#videoUrl').fill('https://vt.tiktok.com/example/');
+  await page.locator('#process').click();
+  const download=page.getByRole('button',{name:'Download',exact:true});
+  await download.click();
+  await page.getByRole('button',{name:'Cancel download'}).click();
+  await page.clock.runFor(11000);
+  expect(transfers).toBe(0);
+  await expect(download).toBeEnabled();
+  await download.click();
+  await page.clock.runFor(10000);
+  await expect.poll(()=>transfers).toBe(1);
+  expect(previews).toBe(1);
+});

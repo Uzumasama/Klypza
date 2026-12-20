@@ -1456,19 +1456,34 @@ function resetResult(){
   result.replaceChildren();
   status.textContent='';
 }
+function clearDownloadWait(){
+  if(timer){clearInterval(timer);timer=null}
+  result.querySelector('.cancel-download')?.remove();
+  result.querySelectorAll('button.download').forEach(function(control){control.disabled=false});
+}
 input.addEventListener('input',resetResult);
 document.querySelectorAll('.platform').forEach(function(b){b.onclick=function(){if(busy)return;resetResult();selected=b.dataset.platform;document.querySelectorAll('.platform').forEach(function(x){x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',String(x===b))});input.placeholder=selected==='YouTube'?'https://youtube.com/shorts/…':'https://…';input.focus();}});
 result.addEventListener('click',function(event){
+  if(event.target.closest('.cancel-download')){
+    clearDownloadWait();
+    status.textContent='Download cancelled. Your video is still ready.';
+    result.querySelector('button.download')?.focus();
+    return;
+  }
   var button=event.target.closest('button.download');
   if(!button||timer)return;
   result.querySelectorAll('button').forEach(function(control){control.disabled=true});
+  var cancel=document.createElement('button');
+  cancel.type='button';
+  cancel.className='cancel-download';
+  cancel.textContent='Cancel download';
+  result.append(cancel);
+  cancel.focus();
   var deadline=Date.now()+10000;
   function tick(){
     var remaining=Math.ceil((deadline-Date.now())/1000);
     if(remaining>0){status.textContent='Download starts in '+remaining+' seconds.';return}
-    clearInterval(timer);
-    timer=null;
-    result.querySelectorAll('button').forEach(function(control){control.disabled=false});
+    clearDownloadWait();
     status.textContent='Starting download…';
     window.location.assign(button.dataset.file);
   }
@@ -1485,7 +1500,7 @@ process.onclick=async function(){
   if(busy)return;
   var url=input.value.trim();
   if(!url){status.textContent='Paste one public video link first.';input.focus();return}
-  if(timer){clearInterval(timer);timer=null}
+  clearDownloadWait();
   busy=true;
   process.disabled=true;
   input.disabled=true;
