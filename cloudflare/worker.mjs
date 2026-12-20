@@ -16,7 +16,7 @@ const enc = new TextEncoder();
 // Short-lived, per-isolate metadata reuse. No media bytes are cached.
 const publicPreviews = new Map();
 const PUBLIC_PREVIEW_TTL = 60_000;
-let publicSchemaReady;
+const publicSchemaReady = new WeakMap();
 const DASHBOARD_LAYOUT_OVERRIDE = `<style id="dashboard-layout-override">
 #dashboardCard{grid-template-columns:minmax(0,1fr) 236px!important;column-gap:28px!important;align-items:start!important}
 #dashboardCard>.dashboard-welcome,#dashboardCard>#emailVerifyNotice{grid-column:1/-1!important}
@@ -1642,12 +1642,14 @@ ${webAnalyticsTag(env)}
 }
 
 function ensurePublicSchema(env) {
-  if (!publicSchemaReady) publicSchemaReady = env.KLYPZA_DB.batch([
+  if (publicSchemaReady.has(env.KLYPZA_DB)) return publicSchemaReady.get(env.KLYPZA_DB);
+  const ready = env.KLYPZA_DB.batch([
     env.KLYPZA_DB.prepare("CREATE TABLE IF NOT EXISTS public_request_limits (visitor_hash TEXT NOT NULL, window_start INTEGER NOT NULL, requests INTEGER NOT NULL DEFAULT 1, PRIMARY KEY(visitor_hash,window_start))"),
     env.KLYPZA_DB.prepare("CREATE TABLE IF NOT EXISTS public_daily_stats (day TEXT NOT NULL, platform TEXT NOT NULL, visitors INTEGER NOT NULL DEFAULT 0, processing_attempts INTEGER NOT NULL DEFAULT 0, successful_downloads INTEGER NOT NULL DEFAULT 0, failed_downloads INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(day,platform))"),
     env.KLYPZA_DB.prepare("CREATE TABLE IF NOT EXISTS public_daily_visitors (day TEXT NOT NULL, visitor_hash TEXT NOT NULL, PRIMARY KEY(day,visitor_hash))")
-  ]).catch(error => { publicSchemaReady = null; throw error; });
-  return publicSchemaReady;
+  ]).then(()=>env.KLYPZA_DB.prepare("CREATE INDEX IF NOT EXISTS idx_public_request_limits_window ON public_request_limits(window_start)").run()).catch(error => { publicSchemaReady.delete(env.KLYPZA_DB); throw error; });
+  publicSchemaReady.set(env.KLYPZA_DB,ready);
+  return ready;
 }
 
 async function recordPublicVisit(request,env) {
@@ -1658,8 +1660,11 @@ async function recordPublicVisit(request,env) {
     if (!ip) return;
     const day=new Date().toISOString().slice(0,10);
     const hash=await hmac(env.SAVEAPI_KEY,day+':'+ip);
-    const inserted=await env.KLYPZA_DB.prepare("INSERT OR IGNORE INTO public_daily_visitors(day,visitor_hash) VALUES(?,?)").bind(day,hash).run();
-    if (inserted.meta?.changes) await env.KLYPZA_DB.prepare("INSERT INTO public_daily_stats(day,platform,visitors) VALUES(?,'all',1) ON CONFLICT(day,platform) DO UPDATE SET visitors=visitors+1").bind(day).run();
+    // D1 batch is transactional. changes() refers to the preceding insert.
+    await env.KLYPZA_DB.batch([
+      env.KLYPZA_DB.prepare("INSERT OR IGNORE INTO public_daily_visitors(day,visitor_hash) VALUES(?,?)").bind(day,hash),
+      env.KLYPZA_DB.prepare("INSERT INTO public_daily_stats(day,platform,visitors) SELECT ?,'all',1 WHERE changes()>0 ON CONFLICT(day,platform) DO UPDATE SET visitors=visitors+1").bind(day)
+    ]);
   } catch(error) { console.error('PUBLIC_ANALYTICS_ERROR',String(error)); }
 }
 
@@ -1697,8 +1702,7 @@ async function publicRateLimit(request,env){
   const fingerprint=await hmac(env.SAVEAPI_KEY,ip);
   await ensurePublicSchema(env);
   const windowStart=Math.floor(Date.now()/600000)*600000;
-  await env.KLYPZA_DB.prepare("INSERT INTO public_request_limits(visitor_hash,window_start,requests) VALUES(?,?,1) ON CONFLICT(visitor_hash,window_start) DO UPDATE SET requests=requests+1").bind(fingerprint,windowStart).run();
-  const row=await env.KLYPZA_DB.prepare("SELECT requests FROM public_request_limits WHERE visitor_hash=? AND window_start=?").bind(fingerprint,windowStart).first();
+  const row=await env.KLYPZA_DB.prepare("INSERT INTO public_request_limits(visitor_hash,window_start,requests) VALUES(?,?,1) ON CONFLICT(visitor_hash,window_start) DO UPDATE SET requests=requests+1 RETURNING requests").bind(fingerprint,windowStart).first();
   return {ok:Number(row?.requests||0)<=20,retryAfter:Math.max(1,Math.ceil((windowStart+600000-Date.now())/1000))};
 }
 
@@ -1784,7 +1788,7 @@ async function handlePublicFile(url,env,request,ctx){
   }catch{return json({error:'upstream_error',message:'Could not retrieve the video file.'},502)}
   if(!up.ok||!up.body)return mediaUpstreamError(up.status);const size=Number(up.headers.get('content-length')||0);if(size>Number(env.MAX_PROXY_BYTES||19500000)){try{await up.body.cancel()}catch{}return json({error:'file_too_large',message:"This file exceeds Klypza's secure transfer limit."},413)}
   const headers=new Headers();headers.set('content-type',up.headers.get('content-type')||'application/octet-stream');const len=up.headers.get('content-length');if(len)headers.set('content-length',len);headers.set('content-disposition',`attachment; filename="${name}"`);headers.set('cache-control','no-store');headers.set('x-content-type-options','nosniff');const limit=Number(env.MAX_PROXY_BYTES||19500000),reader=up.body.getReader();let transferred=0;
-  const body=new ReadableStream({async pull(controller){try{const {done,value}=await reader.read();if(done){controller.close();ctx?.waitUntil(recordPublicDownload(env,detectPlatform(src.hostname)||'unknown'));return}transferred+=value.byteLength;if(transferred>limit){await reader.cancel();controller.error(new Error('Transfer limit exceeded'));return}controller.enqueue(value)}catch(error){controller.error(error)}},cancel(reason){return reader.cancel(reason)}});
+  const body=new ReadableStream({async pull(controller){try{const {done,value}=await reader.read();if(done){controller.close();ctx?.waitUntil(recordPublicDownload(env,['TikTok','Instagram','Facebook','YouTube','Pinterest'].find(platform=>name.startsWith(platform+'_'))||'unknown'));return}transferred+=value.byteLength;if(transferred>limit){await reader.cancel();controller.error(new Error('Transfer limit exceeded'));return}controller.enqueue(value)}catch(error){controller.error(error)}},cancel(reason){return reader.cancel(reason)}});
   return new Response(body,{status:200,headers});
 }
 

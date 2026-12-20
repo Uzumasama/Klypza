@@ -100,3 +100,37 @@ test('SEO landing pages expose distinct titles, descriptions, canonical URLs and
     assert.ok(sitemap.includes('https://klypza.web.id'+path),path+' sitemap');
   }
 });
+
+test('concurrent public requests enforce the rate limit before upstream processing',async t=>{
+  const {DatabaseSync}=await import('node:sqlite');
+  const {sqliteBinding}=await import('../fixtures/sqlite-binding.mjs');
+  const db=new DatabaseSync(':memory:');
+  t.after(()=>db.close());
+  let upstream=0;
+  t.mock.method(globalThis,'fetch',async()=>{
+    upstream++;
+    return Response.json({success:true,data:{title:'Load fixture',formats:[{quality:'720p'}]}});
+  });
+  const env={SAVEAPI_KEY:'isolated-fixture',KLYPZA_DB:sqliteBinding(db)};
+  const url='https://klypza.web.id/api/public/download?platform=YouTube&url='+encodeURIComponent('https://www.youtube.com/shorts/abcdefghijk');
+  const responses=await Promise.all(Array.from({length:40},()=>worker.fetch(new Request(url,{headers:{'CF-Connecting-IP':'203.0.113.44'}}),env)));
+  assert.equal(responses.filter(r=>r.status===200).length,20);
+  assert.equal(responses.filter(r=>r.status===429).length,20);
+  assert.equal(upstream,1);
+});
+
+test('parallel page views count a daily visitor once without storing raw IP',async t=>{
+  const {DatabaseSync}=await import('node:sqlite');
+  const {sqliteBinding}=await import('../fixtures/sqlite-binding.mjs');
+  const db=new DatabaseSync(':memory:');
+  t.after(()=>db.close());
+  const env={SAVEAPI_KEY:'visitor-fixture',KLYPZA_DB:sqliteBinding(db)};
+  const pending=[];
+  const context={waitUntil(p){pending.push(p)}};
+  await Promise.all(Array.from({length:30},()=>worker.fetch(new Request('https://klypza.web.id/',{headers:{'CF-Connecting-IP':'203.0.113.45'}}),env,context)));
+  await Promise.all(pending);
+  assert.equal(db.prepare("SELECT SUM(visitors) AS n FROM public_daily_stats").get().n,1);
+  const rows=db.prepare('SELECT visitor_hash FROM public_daily_visitors').all();
+  assert.equal(rows.length,1);
+  assert.match(rows[0].visitor_hash,/^[a-f0-9]{64}$/);
+});
