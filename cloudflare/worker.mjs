@@ -1771,6 +1771,25 @@ async function handlePublicYouTube(parsed,env){
   items.sort((a,b)=>parseInt(b.quality)-parseInt(a.quality));if(!items.length)return json({error:'no_video',message:'No supported YouTube video qualities were found.'},422);return json({platform:'YouTube',title,items});
 }
 
+async function publicFileResponse(url,env,request,ctx){
+  const response=await handlePublicFile(url,env,request,ctx);
+  if(response.ok||!request.headers.get('accept')?.includes('text/html'))return response;
+  const messages={
+    400:'This download link is invalid. Process the original video link again.',
+    403:'This download link could not be verified. Process the original video link again.',
+    410:'This download link has expired. Process the video again to get a new link.',
+    413:'This video exceeds the secure transfer size limit. Try a smaller quality if available.',
+    429:'Too many requests. Please wait a few minutes before trying again.',
+    503:'The video service is temporarily unavailable. Please try again later.'
+  };
+  const message=messages[response.status]||'The video host could not provide the file. Try another quality or process the video again later.';
+  await response.body?.cancel();
+  const headers=securityHeaders({'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-robots-tag':'noindex, nofollow','vary':'Accept'});
+  const retryAfter=response.headers.get('retry-after');
+  if(retryAfter)headers['retry-after']=retryAfter;
+  return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Download unavailable | Klypza</title><link rel="stylesheet" href="/downloader.css?v=7"></head><body><main class="guide"><section class="info"><h1>Download unavailable</h1><p>${message}</p><p><a class="download" href="/#downloader">Back to downloader</a></p><p><a href="/how-it-works">Download help</a></p></section></main></body></html>`,{status:response.status,headers});
+}
+
 async function handlePublicFile(url,env,request,ctx){
   if(request.method!=='GET')return json({error:'method_not_allowed'},405,{allow:'GET'});
   if(!env.SAVEAPI_KEY)return json({error:'not_configured'},503);
@@ -1835,7 +1854,7 @@ export default {
     if (url.pathname.startsWith('/api/auth/') || url.pathname.startsWith('/api/account') || url.pathname.startsWith('/api/billing/') || ['/api/plans','/api/batch/start','/api/download','/api/download/cancel','/api/download/complete','/api/file'].includes(url.pathname)) return json({error:'gone',message:'This account feature is no longer available.'},410);
     if (url.pathname === '/api/health') return health(env);
     if (url.pathname === '/api/public/download') { const response=await handlePublicDownload(url,env,request); ctx?.waitUntil(recordPublicAttempt(env,request,url,response.status)); return response; }
-    if (url.pathname === '/api/public/file') return await handlePublicFile(url,env,request,ctx);
+    if (url.pathname === '/api/public/file') return await publicFileResponse(url,env,request,ctx);
     if (env.ASSETS) return env.ASSETS.fetch(request);
   } catch (err) {
     console.error('KLYPZA_WORKER_ERROR', err && err.stack ? err.stack : String(err));

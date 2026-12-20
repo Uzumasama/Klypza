@@ -238,3 +238,11 @@ test('downloader works while the Adsterra loader is still pending',async({page})
     release();
   }
 });
+
+test('expired file navigation offers a usable route back to the downloader',async({page})=>{
+  const response=await page.goto('/api/public/file?e=1');
+  expect(response.status()).toBe(410);
+  await expect(page.getByRole('heading',{name:'Download unavailable'})).toBeVisible();
+  await page.getByRole('link',{name:'Back to downloader'}).click();
+  await expect(page.locator('#videoUrl')).toBeVisible();
+});

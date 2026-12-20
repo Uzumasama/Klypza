@@ -134,3 +134,17 @@ test('parallel page views count a daily visitor once without storing raw IP',asy
   assert.equal(rows.length,1);
   assert.match(rows[0].visitor_hash,/^[a-f0-9]{64}$/);
 });
+
+test('file errors provide a recovery page for browser navigation and JSON for API clients',async()=>{
+  const url='https://klypza.web.id/api/public/file?e=1&u='+encodeURIComponent('<script>alert(1)</script>');
+  const html=await worker.fetch(new Request(url,{headers:{accept:'text/html'}}),env);
+  assert.equal(html.status,410);
+  assert.match(html.headers.get('content-type'),/text\/html/);
+  assert.match(html.headers.get('x-robots-tag'),/noindex/);
+  const body=await html.text();
+  assert.match(body,/Back to downloader/);
+  assert.doesNotMatch(body,/<script>alert/);
+  const json=await worker.fetch(new Request(url,{headers:{accept:'application/json'}}),env);
+  assert.equal(json.status,410);
+  assert.equal((await json.json()).error,'expired');
+});
