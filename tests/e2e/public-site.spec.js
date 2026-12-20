@@ -176,17 +176,16 @@ test('unreadable processing responses explain recovery and restore the form',asy
   await expect(page.locator('#result')).toBeEmpty();
 });
 
-test('optional Monetag integration loads one zone only after explicit activation',async({page})=>{
+test('Monetag loads one zone automatically while the downloader stays usable',async({page})=>{
   let requests=0;
   await page.route('https://nap5k.com/tag.min.js',route=>{
     requests++;
     return route.fulfill({contentType:'application/javascript',body:'window.fixtureAdsLoaded=true;'});
   });
   await page.goto('/');
-  expect(requests).toBe(0);
-  await page.getByRole('button',{name:'Enable sponsored messages'}).click();
+  await expect(page.getByRole('button',{name:'Enable sponsored messages'})).toHaveCount(0);
   await expect.poll(()=>requests).toBe(1);
   await expect(page.locator('#monetag-inpage')).toHaveAttribute('data-zone','12250392');
-  await expect(page.locator('#adStatus')).toContainText('enabled for this page');
+
   await expect(page.locator('#process')).toBeEnabled();
 });

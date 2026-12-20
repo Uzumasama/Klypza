@@ -39,4 +39,3 @@ button.download:disabled{cursor:wait}
 .cancel-download{margin-top:14px;padding:10px 16px;border:1px solid #cbd5e5;border-radius:9px;background:white;color:var(--navy);font:inherit;cursor:pointer}
 .ad-slot{padding:20px;border:1px solid #dfe5f3;border-radius:14px;background:#fff;text-align:left}
 .ad-slot p{margin:0 0 10px}
-#enableAds{padding:10px 14px;border:1px solid #cbd5e5;border-radius:9px;background:#f5f7ff;color:var(--navy);font:inherit;cursor:pointer}
