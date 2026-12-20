@@ -10,7 +10,7 @@ Production: https://klypza.web.id/
 - Cloudflare D1: `KLYPZA_DB` stores short-lived abuse counters and daily aggregate statistics
 - SaveAPI: provider for video information and downloads; `SAVEAPI_KEY` stays server-side
 - Cloudflare Web Analytics: official beacon using the public site token in `CF_WEB_ANALYTICS_TOKEN`
-- Monetag: layout slot only; no script or zone ID is installed
+- Monetag: optional In-Page Push zone 12250392 loads after the visitor enables sponsored messages for the current page
 
 Historical account, payment and download tables and their implementation remain in the repository for a controlled cleanup. The public routes and account APIs are closed. No historical table is dropped by this change.
 

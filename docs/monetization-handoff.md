@@ -1,18 +1,9 @@
-# Monetag activation requirements
+# Monetag integration status
 
-The website currently has an empty advertising placement below the downloader and guidance. No advertising script is installed. Monetization is awaiting the official site verification instructions and zone snippet from the owner's Monetag account for klypza.web.id.
+Monetag In-Page Push zone 12250392 is configured on public downloader pages. The official loader https://nap5k.com/tag.min.js loads after the visitor selects Enable sponsored messages. Zone 12312106 is held in reserve to avoid duplicate placements.
 
-Send the exact official snippet and its format name. A zone ID alone is insufficient because script hosts and initialization vary by format. Account passwords, payment details and API credentials are not needed for inserting a public publisher snippet.
+The choice applies to the current page. The integration does not store an advertising preference and does not load automatically on subsequent pages. The privacy policy describes the provider's possible data processing. The third-party script controls its own advertisement position.
 
-Before activation, verify that the chosen format can run without obstructing the downloader, triggering a forced redirect, opening an unsolicited popup or resembling the Klypza Download button. The owner must choose another eligible format if the supplied format cannot meet those requirements.
+Browser integration tests intercept the loader to verify zone selection, explicit activation and downloader availability. Ad delivery, campaign availability, zone approval and revenue require verification in the owner's Monetag dashboard. A browser request from the local Cloud environment could not load the provider script; graceful failure left the downloader usable.
 
-The activation change should do the following in one release:
-
-- Complete the exact verification method issued for this domain.
-- Insert the official placement with a visible Advertisement label and spacing from the downloader.
-- Update the Privacy Policy to describe the active network and applicable consent choices.
-- Add an ads.txt entry only if the network supplies an exact authorized entry.
-- Check the mobile layout, processing and downloads with the integration active.
-- Verify approval and ad delivery in the publisher dashboard. Dashboard approval and revenue cannot be inferred from a script returning HTTP 200.
-
-Until the snippet is available, the empty placement remains hidden. The 10-second download countdown operates independently of advertising.
+No ads.txt entry or verification file was supplied by the provider. Add either only when the exact account-specific instructions are available.
