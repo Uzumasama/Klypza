@@ -1,6 +1,6 @@
 # Monetag integration status
 
-Monetag In-Page Push zone 12250392 is configured on public downloader pages. The official loader https://nap5k.com/tag.min.js loads automatically when a downloader page opens. Zone 12312106 is held in reserve to avoid duplicate placements.
+Monetag In-Page Push zone 12250392 is configured on public downloader pages. The official loader https://nap5k.com/tag.min.js loads automatically when a downloader page opens. Zone 12312106 is also enabled at the owner’s request. Positions for both zones are controlled by Monetag. The requested top-right position for zone 12312106 has not been verified.
 
 The integration loads once on each downloader page. The privacy policy describes the provider's possible data processing. The third-party script controls its own advertisement position.
 

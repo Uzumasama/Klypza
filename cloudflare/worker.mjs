@@ -1450,13 +1450,18 @@ function publicDownloaderPage(env,path='/'){
   <label for="videoUrl">Public video link</label><input id="videoUrl" type="url" inputmode="url" maxlength="2000" placeholder="https://..." autocomplete="off"><button id="process" type="button">Process video</button><div class="status" id="status" role="status"></div><div class="result" id="result"></div><p class="legal">Only save videos you own or have permission to download. Copyright remains with the original creator, and each platform’s terms apply.</p></section>
 <script>
 (function(){
-  if(document.getElementById('monetag-inpage'))return;
-  var script=document.createElement('script');
-  script.id='monetag-inpage';
-  script.dataset.zone='12250392';
-  script.src='https://nap5k.com/tag.min.js';
-  script.async=true;
-  document.body.appendChild(script);
+  [
+    {id:'monetag-inpage',zone:'12250392'},
+    {id:'monetag-secondary',zone:'12312106'}
+  ].forEach(function(placement){
+    if(document.getElementById(placement.id))return;
+    var script=document.createElement('script');
+    script.id=placement.id;
+    script.dataset.zone=placement.zone;
+    script.src='https://nap5k.com/tag.min.js';
+    script.async=true;
+    document.body.appendChild(script);
+  });
 })();
 (function(){var selected='${platform}',busy=false,timer=null;var input=document.getElementById('videoUrl'),status=document.getElementById('status'),result=document.getElementById('result'),process=document.getElementById('process');
 function resetResult(){
