@@ -199,5 +199,18 @@ test('Adsterra banner initializes with the supplied zone and reserved dimensions
   expect(options).toMatchObject({key:'942f25757d811f0dd3040f6a7bb790ba',format:'iframe',width:300,height:250});
   await expect(page.locator('.banner-ad')).toContainText('Advertisement');
   expect(await page.locator('.banner-ad-frame').evaluate(el=>el.getBoundingClientRect().height)).toBe(250);
+  await page.setViewportSize({width:320,height:800});
+  const geometry=await page.evaluate(()=>{
+    const banner=document.querySelector('.banner-ad').getBoundingClientRect();
+    const tool=document.querySelector('.tool').getBoundingClientRect();
+    const guide=document.querySelector('.info').getBoundingClientRect();
+    return {left:banner.left,right:banner.right,width:banner.width,afterTool:banner.top>=tool.bottom+20,beforeGuide:banner.bottom<guide.top};
+  });
+  expect(geometry.width).toBe(300);
+  expect(geometry.left).toBeGreaterThanOrEqual(0);
+  expect(geometry.right).toBeLessThanOrEqual(320);
+  expect(geometry.afterTool).toBe(true);
+  expect(geometry.beforeGuide).toBe(true);
+
   await expect(page.locator('#process')).toBeEnabled();
 });
