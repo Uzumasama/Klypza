@@ -151,3 +151,14 @@ test('file errors provide a recovery page for browser navigation and JSON for AP
   assert.equal(json.status,410);
   assert.equal((await json.json()).error,'expired');
 });
+
+test('unknown public pages return a real 404 with recovery links while APIs remain JSON',async()=>{
+  const env={ASSETS:{fetch:async()=>new Response('missing asset',{status:404})}};
+  const response=await worker.fetch(new Request('https://klypza.web.id/missing-page',{headers:{accept:'text/html'}}),env);
+  assert.equal(response.status,404);
+  assert.match(response.headers.get('content-type'),/text\/html/);
+  assert.match(await response.text(),/Open video downloader/);
+  const api=await worker.fetch(new Request('https://klypza.web.id/api/missing',{headers:{accept:'text/html'}}),env);
+  assert.equal(api.status,404);
+  assert.equal((await api.json()).error,'not_found');
+});

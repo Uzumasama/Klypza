@@ -1866,7 +1866,15 @@ export default {
     if (url.pathname === '/api/health') return health(env);
     if (url.pathname === '/api/public/download') { const response=await handlePublicDownload(url,env,request); ctx?.waitUntil(recordPublicAttempt(env,request,url,response.status)); return response; }
     if (url.pathname === '/api/public/file') return await publicFileResponse(url,env,request,ctx);
-    if (env.ASSETS) return env.ASSETS.fetch(request);
+    if (url.pathname.startsWith('/api/')) return json({error:'not_found'},404);
+    if (env.ASSETS) {
+      const asset=await env.ASSETS.fetch(request);
+      if(asset.status!==404)return asset;
+      await asset.body?.cancel();
+    }
+    if(['GET','HEAD'].includes(request.method)&&request.headers.get('accept')?.includes('text/html')){
+      return publicNotFound(request.method);
+    }
   } catch (err) {
     console.error('KLYPZA_WORKER_ERROR', err && err.stack ? err.stack : String(err));
     return json({ error: 'server_error', message: 'Something went wrong on the server. Please try again shortly.' }, 500);
@@ -1875,6 +1883,11 @@ export default {
   },
   async scheduled(controller,env,ctx){ctx.waitUntil(purgePublicSecurityRows(env));},
 };
+
+function publicNotFound(method){
+  const html=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Page not found | Klypza</title><link rel="icon" href="/klypza-mark.svg" type="image/svg+xml"><link rel="stylesheet" href="/downloader.css?v=7"></head><body><main class="guide"><section class="info"><h1>Page not found</h1><p>The page you requested is unavailable. You can use the downloader or find help below.</p><p><a class="download" href="/#downloader">Open video downloader</a></p><nav aria-label="Helpful links"><a href="/supported-platforms">Supported platforms</a> · <a href="/how-it-works">Help</a> · <a href="/contact">Contact</a></nav></section></main></body></html>`;
+  return new Response(method==='HEAD'?null:html,{status:404,headers:securityHeaders({'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-robots-tag':'noindex, nofollow','vary':'Accept'})});
+}
 
 function securityHeaders(extra = {}) { return { 'x-content-type-options':'nosniff', 'x-frame-options':'DENY', 'referrer-policy':'strict-origin-when-cross-origin', 'permissions-policy':'camera=(), microphone=(), geolocation=()', 'strict-transport-security':'max-age=31536000', ...extra }; }
 

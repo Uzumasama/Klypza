@@ -267,3 +267,11 @@ test('processing respects Retry-After without repeated requests',async({page})=>
   await page.locator('#process').click();
   await expect.poll(()=>requests).toBe(2);
 });
+
+test('missing public page returns 404 and links back to the downloader',async({page})=>{
+  const response=await page.goto('/missing-public-page');
+  expect(response.status()).toBe(404);
+  await expect(page.getByRole('heading',{name:'Page not found'})).toBeVisible();
+  await page.getByRole('link',{name:'Open video downloader'}).click();
+  await expect(page.locator('#videoUrl')).toBeVisible();
+});
