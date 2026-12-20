@@ -16,6 +16,14 @@ const pages = [
     help: 'A link to a profile or a /p/ post is different from a Reel link. Open the Reel itself and copy its /reel/ URL. Private or unavailable Reels cannot be processed.',
   },
   {
+    path: '/facebook-reels-downloader', platform: 'Facebook',
+    title: 'Facebook Reels Downloader',
+    description: 'Facebook Reels downloader for supported public Reels. Paste a direct Reel or supported share link and check the available video before saving it in your browser.',
+    copy: 'Open a public Facebook Reel and copy its link. Paste the direct facebook.com/reel/ URL, supported facebook.com/share/r/ URL or fb.watch share link above. Select Process video, then download an available result after the countdown.',
+    limits: 'This page is intended for public Reels. Profiles, private posts and regular Facebook video page URLs are outside the supported link patterns.',
+    help: 'If the link opens a profile or a non-Reel post, open the Reel itself and copy its share link. Restricted or removed Reels may not be available from the video source.',
+  },
+  {
     path: '/tiktok-video-downloader', platform: 'TikTok',
     title: 'TikTok Video Downloader',
     description: 'TikTok video downloader for supported public TikTok posts. Paste a direct video or supported share link to check available download options in your browser.',

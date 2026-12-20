@@ -78,9 +78,12 @@ test('parallel and cached previews reuse one SaveAPI request while preserving qu
 
 
 test('SEO landing pages expose distinct titles, descriptions, canonical URLs and sitemap entries',async()=>{
+  const homepage=await (await get('/')).text();
+  assert.doesNotMatch(homepage.match(/<meta name="description" content="[^"]+"/i)?.[0]||'',/batches/i);
   const pages=[
     ['/pinterest-video-downloader','Pinterest Video Downloader'],
     ['/instagram-reels-downloader','Instagram Reels Downloader'],
+    ['/facebook-reels-downloader','Facebook Reels Downloader'],
     ['/tiktok-video-downloader','TikTok Video Downloader'],
     ['/youtube-shorts-downloader','YouTube Shorts Downloader'],
   ];
