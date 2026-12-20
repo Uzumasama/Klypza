@@ -73,3 +73,28 @@ test('parallel and cached previews reuse one SaveAPI request while preserving qu
   assert.deepEqual([...new Uint8Array(await file.arrayBuffer())],[1,2,3]);
   assert.equal(provider.mock.callCount(),3);
 });
+
+
+test('SEO landing pages expose distinct titles, descriptions, canonical URLs and sitemap entries',async()=>{
+  const pages=[
+    ['/pinterest-video-downloader','Pinterest Video Downloader'],
+    ['/instagram-reels-downloader','Instagram Reels Downloader'],
+    ['/tiktok-video-downloader','TikTok Video Downloader'],
+    ['/youtube-shorts-downloader','YouTube Shorts Downloader'],
+  ];
+  const sitemap=await (await get('/sitemap.xml')).text();
+  const titles=new Set();
+  for(const [path,heading] of pages){
+    const response=await get(path);
+    assert.equal(response.status,200,path);
+    const html=await response.text();
+    assert.match(html,new RegExp('<h1[^>]*>[^<]*'+heading,'i'),path);
+    const title=html.match(/<title>([^<]+)<\/title>/i)?.[1];
+    assert.ok(title,path+' title');
+    assert.ok(!titles.has(title),path+' duplicate title');
+    titles.add(title);
+    assert.match(html,/<meta\s+name="description"\s+content="[^"]+"/i,path);
+    assert.ok(html.includes('https://klypza.web.id'+path),path+' canonical');
+    assert.ok(sitemap.includes('https://klypza.web.id'+path),path+' sitemap');
+  }
+});
