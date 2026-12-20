@@ -7,3 +7,5 @@ The integration loads once on each downloader page. The privacy policy describes
 Browser integration tests intercept the loader to verify zone selection, automatic loading and downloader availability. Ad delivery, campaign availability, zone approval and revenue require verification in the owner's Monetag dashboard. A browser request from the local Cloud environment could not load the provider script; graceful failure left the downloader usable.
 
 No ads.txt entry or verification file was supplied by the provider. Add either only when the exact account-specific instructions are available.
+
+Adsterra 300×250 banner zone 942f25757d811f0dd3040f6a7bb790ba runs alongside Monetag, as explicitly requested by the owner. The provided bellnewyork.org loader and iframe configuration are included below the downloader content. Network approval, ad inventory and revenue require verification in the publisher dashboard.

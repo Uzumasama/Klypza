@@ -189,3 +189,15 @@ test('Monetag loads one zone automatically while the downloader stays usable',as
 
   await expect(page.locator('#process')).toBeEnabled();
 });
+
+test('Adsterra banner initializes with the supplied zone and reserved dimensions',async({page})=>{
+  await page.route('https://bellnewyork.org/22/942f25757d811f0dd3040f6a7bb790ba',route=>route.fulfill({
+    contentType:'application/javascript',body:'window.fixtureBannerOptions=window.atOptions;'
+  }));
+  await page.goto('/');
+  const options=await page.evaluate(()=>window.fixtureBannerOptions);
+  expect(options).toMatchObject({key:'942f25757d811f0dd3040f6a7bb790ba',format:'iframe',width:300,height:250});
+  await expect(page.locator('.banner-ad')).toContainText('Advertisement');
+  expect(await page.locator('.banner-ad-frame').evaluate(el=>el.getBoundingClientRect().height)).toBe(250);
+  await expect(page.locator('#process')).toBeEnabled();
+});

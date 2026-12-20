@@ -14,6 +14,8 @@ Production: https://klypza.web.id/
 
 Historical account, payment and download tables and their implementation remain in the repository for a controlled cleanup. The public routes and account APIs are closed. No historical table is dropped by this change.
 
+Adsterra also serves a labeled 300×250 iframe banner below the page content using the owner-supplied zone 942f25757d811f0dd3040f6a7bb790ba.
+
 ## Local checks
 
 ```sh
