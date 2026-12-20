@@ -1405,6 +1405,80 @@ async function notifyExpiredTrials(env){
   }
 }
 
+
+function publicDownloaderPage(){
+  return \`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Free Social Video Downloader | Klypza</title><meta name="description" content="Process one supported public video link from TikTok, Instagram Reels, Facebook Reels, YouTube or Pinterest with Klypza."><meta name="robots" content="index,follow,max-image-preview:large"><link rel="canonical" href="https://klypza.web.id/"><style>
+  *{box-sizing:border-box}body{margin:0;background:#f6f8fd;color:#111936;font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}header{background:#0b153d;color:#fff;padding:18px 22px}.nav{max-width:1050px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:18px}.brand{font-size:1.35rem;font-weight:850;letter-spacing:-.04em}.nav a{color:#dce5ff;text-decoration:none;margin-left:18px}.hero{padding:58px 20px 32px;text-align:center;background:linear-gradient(145deg,#0b153d,#172c72);color:#fff}.hero h1{font-size:clamp(2.2rem,6vw,4rem);line-height:1.08;max-width:820px;margin:0 auto 16px}.hero p{max-width:680px;margin:auto;color:#d5def5}.wrap{max-width:850px;margin:0 auto;padding:28px 18px 60px}.tool{background:#fff;border:1px solid #e2e7f2;border-radius:22px;padding:clamp(20px,4vw,36px);box-shadow:0 18px 50px #17255412}.platforms{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:18px 0}.platform{border:1px solid #dfe5f1;border-radius:12px;background:#fff;padding:12px 6px;font-weight:700}.platform.active{border-color:#2563d8;background:#edf4ff;color:#174f9f}label{font-weight:750;display:block;margin:18px 0 7px}input{width:100%;padding:15px;border:1px solid #cbd5e5;border-radius:12px;font:inherit}button#process{width:100%;margin-top:16px;padding:15px;border:0;border-radius:12px;background:#245fc5;color:#fff;font-weight:800;font-size:1rem}.status{margin-top:18px;text-align:center;color:#5c6880}.result{margin-top:20px}.item{display:flex;align-items:center;gap:12px;border:1px solid #e6eaf2;border-radius:13px;padding:12px;margin-top:9px}.meta{flex:1;min-width:0}.download{display:inline-flex;padding:10px 13px;border-radius:9px;background:#edf4ff;color:#174f9f;text-decoration:none;font-weight:800}.legal{text-align:center;color:#6c768b;font-size:.78rem;margin:16px auto 0;max-width:620px}.info{margin-top:22px;background:#fff;border:1px solid #e2e7f2;border-radius:18px;padding:22px}.countdown{font-weight:800;color:#245fc5}@media(max-width:650px){.platforms{grid-template-columns:repeat(2,1fr)}.platform:last-child{grid-column:span 2}.item{align-items:flex-start;flex-direction:column}.download{width:100%;justify-content:center}.nav nav{display:none}}</style></head><body>
+  <header><div class="nav"><div class="brand">Klypza</div><nav><a href="/about">About</a><a href="/privacy-policy">Privacy</a><a href="/terms">Terms</a><a href="/copyright">Copyright</a></nav></div></header>
+  <section class="hero"><h1>Download supported public videos, one link at a time.</h1><p>No account, subscription or download quota. Choose a platform, paste one public video link and process it securely.</p></section>
+  <main class="wrap"><section class="tool"><h2>Video downloader</h2><div class="platforms" id="platforms"><button class="platform active" data-platform="TikTok">TikTok</button><button class="platform" data-platform="Instagram">Instagram</button><button class="platform" data-platform="Facebook">Facebook</button><button class="platform" data-platform="YouTube">YouTube</button><button class="platform" data-platform="Pinterest">Pinterest</button></div>
+  <label for="videoUrl">Public video link</label><input id="videoUrl" type="url" inputmode="url" maxlength="2000" placeholder="https://..." autocomplete="off"><button id="process" type="button">Process video</button><div class="status" id="status" role="status"></div><div class="result" id="result"></div><p class="legal">Only save videos you own or have permission to download. Copyright remains with the original creator, and each platform’s terms apply.</p></section>
+  <section class="info"><h2>How it works</h2><p>Klypza accepts one supported public video URL per request. After the video is processed, a short waiting period is applied before download links become available. Private, restricted or unsupported content cannot be processed.</p></section></main>
+<script>
+(function(){var selected='TikTok',busy=false;var input=document.getElementById('videoUrl'),status=document.getElementById('status'),result=document.getElementById('result'),process=document.getElementById('process');
+document.querySelectorAll('.platform').forEach(function(b){b.onclick=function(){selected=b.dataset.platform;document.querySelectorAll('.platform').forEach(function(x){x.classList.toggle('active',x===b)});input.focus();}});
+function esc(v){return String(v||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+process.onclick=async function(){if(busy)return;var url=input.value.trim();if(!url){status.textContent='Paste one public video link first.';input.focus();return}busy=true;process.disabled=true;result.innerHTML='';status.textContent='Processing video…';try{var r=await fetch('/api/public/download?url='+encodeURIComponent(url)+'&platform='+encodeURIComponent(selected),{headers:{Accept:'application/json'}});var d=await r.json();if(!r.ok)throw Error(d.message||'The video could not be processed.');var items=Array.isArray(d.items)?d.items:[];if(!items.length)throw Error('No downloadable video was found.');var wait=10;status.innerHTML='Video ready. Download links unlock in <span class="countdown">'+wait+'</span> seconds.';var timer=setInterval(function(){wait--;var n=document.querySelector('.countdown');if(n)n.textContent=wait;if(wait<=0){clearInterval(timer);status.textContent='Ready to download.';result.innerHTML='<h3>'+esc(d.title||'Video')+'</h3>'+items.map(function(it){return '<div class="item"><div class="meta"><strong>'+esc(it.quality||'Video')+'</strong><div>'+esc(it.name||'video.mp4')+'</div></div><a class="download" href="'+esc(it.file)+'">Download</a></div>'}).join('')}},1000);}catch(e){status.textContent=e.message||'Unable to process this link.'}finally{busy=false;process.disabled=false}};
+})();</script></body></html>\`;
+}
+
+async function publicRateLimit(request,env){
+  if(!env.KLYPZA_DB)return {ok:true};
+  const ip=String(request.headers.get('CF-Connecting-IP')||'unknown');
+  const fingerprint=await hmac(String(env.SAVEAPI_KEY||'klypza'),ip);
+  await env.KLYPZA_DB.prepare("CREATE TABLE IF NOT EXISTS public_request_limits (visitor_hash TEXT NOT NULL, window_start INTEGER NOT NULL, requests INTEGER NOT NULL DEFAULT 1, PRIMARY KEY(visitor_hash,window_start))").run();
+  const windowStart=Math.floor(Date.now()/600000)*600000;
+  await env.KLYPZA_DB.prepare("INSERT INTO public_request_limits(visitor_hash,window_start,requests) VALUES(?,?,1) ON CONFLICT(visitor_hash,window_start) DO UPDATE SET requests=requests+1").bind(fingerprint,windowStart).run();
+  const row=await env.KLYPZA_DB.prepare("SELECT requests FROM public_request_limits WHERE visitor_hash=? AND window_start=?").bind(fingerprint,windowStart).first();
+  if(Math.random()<0.02)await env.KLYPZA_DB.prepare("DELETE FROM public_request_limits WHERE window_start<?").bind(windowStart-86400000).run();
+  return {ok:Number(row?.requests||0)<=20,retryAfter:Math.max(1,Math.ceil((windowStart+600000-Date.now())/1000))};
+}
+
+async function handlePublicDownload(url,env,request){
+  if(request.method!=='GET')return json({error:'method_not_allowed'},405,{'allow':'GET'});
+  if(!env.SAVEAPI_KEY)return json({error:'not_configured',message:'The video service is temporarily unavailable.'},503);
+  const limited=await publicRateLimit(request,env);if(!limited.ok)return json({error:'rate_limited',message:'Too many automated requests. Please wait a few minutes and try again.'},429,{'Retry-After':String(limited.retryAfter)});
+  const target=String(url.searchParams.get('url')||'').trim();let parsed;
+  try{parsed=new URL(target);if(!/^https?:$/.test(parsed.protocol)||target.length>2000)throw new Error('bad')}catch{return json({error:'bad_url',message:'Paste one complete public video URL beginning with https://'},400)}
+  const platform=detectPlatform(parsed.hostname);if(!platform)return json({error:'unsupported',message:'Unsupported platform. Use TikTok, Instagram, Facebook, YouTube or Pinterest.'},400);
+  if(!isSupportedVideoUrl(platform,parsed)||isProfileLink(platform,parsed))return json({error:'unsupported_video_url',message:'Paste a direct supported public video post URL, not a profile page.'},422);
+  const chosen=String(url.searchParams.get('platform')||'');if(chosen&&chosen!==platform)return json({error:'platform_mismatch',message:'The selected platform does not match this link.'},400);
+  if(platform==='YouTube')return handlePublicYouTube(parsed,env);
+  const api=new URL('https://api.saveapi.org/v1/download');api.searchParams.set('url',parsed.href);let res;
+  try{res=await fetchSaveApiPreview(api,env.SAVEAPI_KEY)}catch{return json({error:'upstream_timeout',message:'The video provider did not respond. Please try again shortly.'},504)}
+  let data;try{data=await res.json()}catch{return unreadableSaveApiPreview(res)}
+  if(!res.ok||!data||data.success===false)return saveApiError(data,res.status,res.headers.get('Retry-After'));
+  const out=normalize(data);out.items=out.items.filter(x=>x.type==='video');if(!out.items.length)return json({error:'no_video',message:'No supported public video was found.'},422);
+  const expires=Date.now()+20*60*1000,items=[];
+  for(let i=0;i<out.items.length;i++){const it=out.items[i],ext=guessExt(it),name=\`\${platform}_\${slug(out.title)||'video'}_\${i+1}.\${ext}\`;const sig=await hmac(env.SAVEAPI_KEY,\`\${it.url}\\n\${name}\\n\${expires}\\n\`);items.push({quality:it.quality||'',name,file:\`/api/public/file?u=\${encodeURIComponent(it.url)}&n=\${encodeURIComponent(name)}&e=\${expires}&s=\${sig}\`})}
+  return json({platform,title:out.title,author:out.author,items});
+}
+
+async function handlePublicYouTube(parsed,env){
+  const api=new URL('https://api.saveapi.org/v1/youtube/info');api.searchParams.set('url',parsed.href);let res;
+  try{res=await fetchSaveApiPreview(api,env.SAVEAPI_KEY)}catch{return json({error:'upstream_timeout',message:'The video provider did not respond. Please try again shortly.'},504)}
+  let data;try{data=await res.json()}catch{return unreadableSaveApiPreview(res)}
+  if(!res.ok||!data||data.success===false)return saveApiError(data,res.status,res.headers.get('Retry-After'));
+  const root=data.data&&typeof data.data==='object'?data.data:data,formats=Array.isArray(root.formats)?root.formats:[],title=String(root.title||data.title||'YouTube video').slice(0,200),seen=new Set(),items=[],expires=Date.now()+20*60*1000;
+  for(const f of formats){const q=String(f?.quality||f?.label||f?.format||'').trim();if(!/^(144|240|360|480|720|1080)p$/i.test(q)||seen.has(q))continue;seen.add(q);const name=\`YouTube_\${slug(title)||'video'}_\${q}.mp4\`;const sig=await hmac(env.SAVEAPI_KEY,\`\${parsed.href}\\n\${name}\\n\${expires}\\n\${q}\`);items.push({quality:q,name,file:\`/api/public/file?u=\${encodeURIComponent(parsed.href)}&q=\${encodeURIComponent(q)}&n=\${encodeURIComponent(name)}&e=\${expires}&s=\${sig}\`})}
+  items.sort((a,b)=>parseInt(b.quality)-parseInt(a.quality));if(!items.length)return json({error:'no_video',message:'No supported YouTube video qualities were found.'},422);return json({platform:'YouTube',title,items});
+}
+
+async function handlePublicFile(url,env){
+  if(!env.SAVEAPI_KEY)return json({error:'not_configured'},503);
+  const target=url.searchParams.get('u')||'',rawName=url.searchParams.get('n')||'video.mp4',name=rawName.replace(/[^\w.\-]+/g,'_').slice(0,120),expires=Number(url.searchParams.get('e')||0),quality=String(url.searchParams.get('q')||''),sig=String(url.searchParams.get('s')||'');
+  if(!expires||Date.now()>expires)return json({error:'expired',message:'This download link expired. Process the video again.'},410);
+  const expected=await hmac(env.SAVEAPI_KEY,\`\${target}\\n\${rawName}\\n\${expires}\\n\${quality}\`);if(!safeEqual(sig,expected))return json({error:'forbidden'},403);
+  let src;try{src=new URL(target);if(!['https:','http:'].includes(src.protocol)||src.username||src.password||isPrivateHost(src.hostname))throw new Error('bad')}catch{return json({error:'bad_url'},400)}
+  let up;
+  try{
+    if(detectPlatform(src.hostname)==='YouTube'){if(!/^(144|240|360|480|720|1080)p$/i.test(quality))return json({error:'invalid_quality'},400);const createUrl=new URL('https://api.saveapi.org/v1/youtube/create');createUrl.searchParams.set('url',src.href);createUrl.searchParams.set('quality',quality);const cr=await fetch(createUrl,{headers:{authorization:\`Bearer \${env.SAVEAPI_KEY}\`,accept:'application/json'},signal:AbortSignal.timeout(60000)});let made;try{made=await cr.json()}catch{return json({error:'bad_response'},502)}if(!cr.ok||made?.success===false)return saveApiError(made,cr.status,cr.headers.get('Retry-After'));const root=made.data&&typeof made.data==='object'?made.data:made,stream=root.url||root.download_url||root.downloadUrl;if(typeof stream!=='string')return json({error:'bad_response'},502);up=await fetchSafeMedia(stream)}
+    else up=await fetchSafeMedia(src.href);
+  }catch{return json({error:'upstream_error',message:'Could not retrieve the video file.'},502)}
+  if(!up.ok||!up.body)return mediaUpstreamError(up.status);const size=Number(up.headers.get('content-length')||0);if(size>Number(env.MAX_PROXY_BYTES||19500000)){try{await up.body.cancel()}catch{}return json({error:'file_too_large',message:"This file exceeds Klypza's secure transfer limit."},413)}
+  const headers=new Headers();headers.set('content-type',up.headers.get('content-type')||'application/octet-stream');const len=up.headers.get('content-length');if(len)headers.set('content-length',len);headers.set('content-disposition',\`attachment; filename="\${name}"\`);headers.set('cache-control','no-store');headers.set('x-content-type-options','nosniff');return new Response(up.body,{status:200,headers});
+}
+
 export default {
   async fetch(request, env) {
   const url = new URL(request.url);
@@ -1413,7 +1487,8 @@ export default {
     if (url.pathname === '/api/paddle/webhook') return await handlePaddleWebhook(request,env);
     if (url.pathname === '/reset-password' && request.method === 'GET') return resetPasswordPage(url);
     if (url.pathname === '/index.html' && (request.method === 'GET' || request.method === 'HEAD')) return new Response(null,{status:301,headers:securityHeaders({'location':new URL('/',url).toString(),'cache-control':'public,max-age=3600'})});
-    if (url.pathname === '/' || ['/login','/register','/dashboard','/plans'].includes(url.pathname)) {
+    if (url.pathname === '/' && (request.method === 'GET' || request.method === 'HEAD')) return new Response(publicDownloaderPage(),{headers:securityHeaders({'content-type':'text/html; charset=utf-8','cache-control':'no-cache'})});
+    if (['/login','/register','/dashboard','/plans'].includes(url.pathname)) {
       let pageHtml = appPageHtml(url.pathname);
       return new Response(pageHtml,{headers:securityHeaders({'content-type':'text/html; charset=utf-8','cache-control':'no-cache'})});
     }
@@ -1449,6 +1524,8 @@ export default {
       const response=await accountRouter(request,env,url); if(response)return response;
     }
     if (url.pathname === '/api/health') return health(env);
+    if (url.pathname === '/api/public/download') return await handlePublicDownload(url,env,request);
+    if (url.pathname === '/api/public/file') return await handlePublicFile(url,env);
     if (url.pathname === '/api/download') return await handleDownload(url, env, request);
     if (url.pathname === '/api/download/cancel' && request.method === 'POST') return await handleCancelDownload(request, env);
     if (url.pathname === '/api/download/complete' && request.method === 'POST') return json({error:'deprecated',message:'Downloads are now charged automatically by the secure file endpoint.'},410);
