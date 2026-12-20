@@ -18,6 +18,6 @@ test('other upstream failures retain their existing message', async () => {
   assert.equal(response.status, 502);
   assert.deepEqual(await response.json(), {
     error: 'upstream_error',
-    message: 'Could not retrieve the file (kode 503).',
+    message: 'Could not retrieve the file (status 503).',
   });
 });

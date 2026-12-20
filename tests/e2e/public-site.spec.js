@@ -39,7 +39,7 @@ test('single link downloader and countdown without repeated processing', async (
   expect(calls).toBe(0);
   await page.locator('#videoUrl').fill('https://www.youtube.com/shorts/CwmG_KOQa9Q');
   await page.locator('[data-platform="YouTube"]').click();
-  await page.locator('#process').click();
+  await page.locator('#videoUrl').press('Enter');
   await expect(page.locator('#status')).toHaveText('Video ready.');
   const download=page.getByRole('button',{name:'Download 720p'});
   await download.click();
@@ -87,8 +87,12 @@ test('search landing pages expose canonical URLs and a platform preset', async (
     await expect(page.locator('#videoUrl')).toBeVisible();
     expect(sitemap).toContain('https://klypza.web.id' + path);
   }
-  expect((await page.goto('/unduh-video-gratis')).status()).toBe(200);
-  await expect(page.locator('html')).toHaveAttribute('lang', 'id');
-  await expect(page.getByRole('heading', { name: 'Unduh video gratis dari tautan' })).toBeVisible();
-  expect(sitemap).toContain('https://klypza.web.id/unduh-video-gratis');
+  const oldGuide=await request.get('/unduh-video-gratis',{maxRedirects:0});
+  expect(oldGuide.status()).toBe(301);
+  expect(oldGuide.headers().location).toBe('/free-video-download-guide');
+  expect((await page.goto('/free-video-download-guide')).status()).toBe(200);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.getByRole('heading', { name: 'How to download videos for free' })).toBeVisible();
+  expect(sitemap).toContain('https://klypza.web.id/free-video-download-guide');
+  expect(sitemap).not.toContain('/unduh-video-gratis');
 });
