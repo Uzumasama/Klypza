@@ -1,3 +1,4 @@
+import { downloaderPages } from './downloader-pages.mjs';
 // Klypza production Worker entrypoint. Deploy through Wrangler to retain static assets and bindings.
 const PLATFORM_HOSTS = {
   TikTok: ['tiktok.com'],
@@ -1426,15 +1427,30 @@ function webAnalyticsTag(env){
   return /^[a-f0-9]{32}$/i.test(token)?'<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon=\'{"token":"'+token+'"}\'></script>':'';
 }
 
-function publicDownloaderPage(env){
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Free Social Video Downloader | Klypza</title><meta name="description" content="Process one supported public video link from TikTok, Instagram Reels, Facebook Reels, YouTube Shorts or Pinterest with Klypza."><meta name="robots" content="index,follow,max-image-preview:large"><link rel="canonical" href="https://klypza.web.id/"><meta property="og:type" content="website"><meta property="og:site_name" content="Klypza"><meta property="og:url" content="https://klypza.web.id/"><meta property="og:title" content="Free Social Video Downloader | Klypza"><meta property="og:description" content="Process one supported public video link from TikTok, Instagram, Facebook, YouTube Shorts or Pinterest."><link rel="icon" href="/klypza-mark.svg" type="image/svg+xml"><link rel="stylesheet" href="/downloader.css?v=3"></head><body>
+function publicDownloaderPage(env,path='/'){
+  const page=downloaderPages[path];
+  const title=page?.title||'Free Social Video Downloader';
+  const description=page?.description||'Save supported public videos from TikTok, Instagram Reels, Facebook Reels, YouTube Shorts and Pinterest without an account.';
+  const canonical='https://klypza.web.id'+path;
+  const platform=page?.platform||'TikTok';
+  const platformLinks=Object.values(downloaderPages).filter(tool=>tool.path!==path).map(
+    tool=>'<a href="'+tool.path+'">'+tool.title+'</a>'
+  ).join('');
+  const guide=page?[
+    '<h2>How to use this downloader</h2><ol><li>'+page.copy+'</li>',
+    '<li>Paste the link and press Process video.</li>',
+    '<li>Press Download. The transfer starts after the 10-second countdown.</li></ol>',
+    '<h2>Supported links and limitations</h2><p>'+page.limits+'</p>',
+    '<p>If the source is unavailable, check the original post in your browser before trying again.</p>'
+  ].join(''):'';
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} | Klypza</title><meta name="description" content="${description}"><meta name="robots" content="index,follow,max-image-preview:large"><link rel="canonical" href="${canonical}"><meta property="og:type" content="website"><meta property="og:site_name" content="Klypza"><meta property="og:url" content="${canonical}"><meta property="og:title" content="${title} | Klypza"><meta property="og:description" content="${description}"><link rel="icon" href="/klypza-mark.svg" type="image/svg+xml"><link rel="stylesheet" href="/downloader.css?v=4"></head><body>
   <header><div class="nav"><a class="brand" href="/"><img src="/klypza-mark.svg" width="36" height="36" alt="">Klypza</a><nav aria-label="Main navigation"><a href="/how-it-works">Help</a><a href="/faq">FAQ</a><a href="/supported-platforms">Platforms</a><a href="/about">About</a></nav></div></header>
-  <section class="hero"><span class="hero-mark"><img src="/klypza-mark.svg" width="48" height="48" alt=""></span><h1>Download supported public videos, one link at a time.</h1><p>No account or subscription. Choose a platform, paste one public video link and process it securely.</p></section>
-  <main class="wrap"><section class="tool"><h2>Video downloader</h2><div class="platforms" id="platforms"><button class="platform active" aria-pressed="true" data-platform="TikTok">TikTok</button><button class="platform" aria-pressed="false" data-platform="Instagram">Instagram</button><button class="platform" aria-pressed="false" data-platform="Facebook">Facebook</button><button class="platform" aria-pressed="false" data-platform="YouTube">YouTube Shorts</button><button class="platform" aria-pressed="false" data-platform="Pinterest">Pinterest</button></div>
+  <section class="hero"><span class="hero-mark"><img src="/klypza-mark.svg" width="48" height="48" alt=""></span><h1>${page?title:'Download supported public videos, one link at a time.'}</h1><p>${page?description:'No account or subscription. Choose a platform and paste one public video link.'}</p></section>
+  <main class="wrap"><section class="tool" id="downloader"><h2>Video downloader</h2><div class="platforms" id="platforms"><button class="platform${platform==='TikTok'?' active':''}" aria-pressed="${platform==='TikTok'}" data-platform="TikTok">TikTok</button><button class="platform${platform==='Instagram'?' active':''}" aria-pressed="${platform==='Instagram'}" data-platform="Instagram">Instagram</button><button class="platform${platform==='Facebook'?' active':''}" aria-pressed="${platform==='Facebook'}" data-platform="Facebook">Facebook</button><button class="platform${platform==='YouTube'?' active':''}" aria-pressed="${platform==='YouTube'}" data-platform="YouTube">YouTube Shorts</button><button class="platform${platform==='Pinterest'?' active':''}" aria-pressed="${platform==='Pinterest'}" data-platform="Pinterest">Pinterest</button></div>
   <label for="videoUrl">Public video link</label><input id="videoUrl" type="url" inputmode="url" maxlength="2000" placeholder="https://..." autocomplete="off"><button id="process" type="button">Process video</button><div class="status" id="status" role="status"></div><div class="result" id="result"></div><p class="legal">Only save videos you own or have permission to download. Copyright remains with the original creator, and each platform’s terms apply.</p></section>
-  <section class="info"><h2>How it works</h2><p>Choose TikTok, Instagram, Facebook, YouTube Shorts or Pinterest. Paste one direct public video post URL and process it. Choose a quality for YouTube Shorts when available. Press Download to start the 10-second countdown. Private, restricted, profile and unsupported links cannot be processed.</p><p><a href="/how-it-works">Read the help guide</a> or <a href="/faq">common questions</a>.</p></section><div class="ad-slot" id="ad-slot" data-network="monetag" aria-label="Advertisement"></div><footer class="legal"><a href="/privacy-policy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/copyright">Copyright</a> · <a href="/takedown">Report content</a> · <a href="/contact">Contact</a></footer></main>
+  <section class="info">${guide||'<h2>How it works</h2><p>Choose TikTok, Instagram, Facebook, YouTube Shorts or Pinterest. Paste one direct public video post URL and process it. Choose a quality for YouTube Shorts when available. Press Download to start the 10-second countdown. Private, restricted, profile and unsupported links cannot be processed.</p><p><a href="/how-it-works">Read the help guide</a> or <a href="/faq">common questions</a>.</p>'}</section><section class="info"><h2>Explore download tools</h2><nav class="tool-links" aria-label="Download tools">${platformLinks}</nav><p><a href="/unduh-video-gratis">Panduan unduh video gratis</a></p></section><div class="ad-slot" id="ad-slot" data-network="monetag" aria-label="Advertisement"></div><footer class="legal"><a href="/privacy-policy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/copyright">Copyright</a> · <a href="/takedown">Report content</a> · <a href="/contact">Contact</a></footer></main>
 <script>
-(function(){var selected='TikTok',busy=false,timer=null;var input=document.getElementById('videoUrl'),status=document.getElementById('status'),result=document.getElementById('result'),process=document.getElementById('process');
+(function(){var selected='${platform}',busy=false,timer=null;var input=document.getElementById('videoUrl'),status=document.getElementById('status'),result=document.getElementById('result'),process=document.getElementById('process');
 document.querySelectorAll('.platform').forEach(function(b){b.onclick=function(){selected=b.dataset.platform;document.querySelectorAll('.platform').forEach(function(x){x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',String(x===b))});input.placeholder=selected==='YouTube'?'https://youtube.com/shorts/…':'https://…';input.focus();}});
 result.addEventListener('click',function(event){
   var button=event.target.closest('button.download');
@@ -1493,6 +1509,53 @@ process.onclick=async function(){
   }
 };
 })();</script></body></html>`.replace('</head>',webAnalyticsTag(env)+'</head>');
+}
+
+function indonesianGuide(env) {
+  const canonical='https://klypza.web.id/unduh-video-gratis';
+  const title='Unduh Video Gratis dari Tautan | Klypza';
+  const description='Panduan menyimpan video publik dari TikTok, Instagram Reels, Facebook Reels, YouTube Shorts, dan Pinterest tanpa membuat akun.';
+  const links=Object.values(downloaderPages).map(page=>'<li><a href="'+page.path+'">'+page.title+'</a></li>').join('');
+  const html=`<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${title}</title>
+<meta name="description" content="${description}">
+<link rel="canonical" href="${canonical}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="${title}">
+<meta property="og:description" content="${description}">
+<meta property="og:url" content="${canonical}">
+<link rel="icon" href="/klypza-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/downloader.css?v=4">
+${webAnalyticsTag(env)}
+</head>
+<body>
+<header><div class="nav"><a class="brand" href="/"><img src="/klypza-mark.svg" width="36" height="36" alt="">Klypza</a></div></header>
+<main class="guide">
+<section class="info">
+<h1>Unduh video gratis dari tautan</h1>
+<p>${description}</p>
+<p><a class="download" href="/#downloader">Buka pengunduh video</a></p>
+<h2>Cara mengunduh video</h2>
+<ol>
+<li>Buka video publik dan salin tautannya dari menu Bagikan atau bilah alamat.</li>
+<li>Buka pengunduh, pilih platform, tempel satu tautan, lalu tekan <strong>Process video</strong>.</li>
+<li>Tekan <strong>Download</strong> untuk memulai hitung mundur 10 detik. Untuk YouTube Shorts, pilih kualitas yang tersedia.</li>
+</ol>
+<h2>Pilih alat sesuai platform</h2>
+<ul>${links}</ul>
+<p>Untuk Facebook Reels, pilih Facebook pada pengunduh utama.</p>
+<h2>Mengapa tautan saya gagal?</h2>
+<p>Pastikan tautan membuka video publik secara langsung. Profil, konten privat, dan video yang sudah dihapus dapat gagal diproses. Untuk YouTube, gunakan tautan langsung dengan jalur <code>/shorts/</code>.</p>
+<h2>Apakah video bebas watermark?</h2>
+<p>Klypza menyimpan file yang tersedia dari sumber. Jika file berisi watermark, tanda tersebut tetap ada.</p>
+<p>Unduh hanya video milikmu atau video yang diizinkan untuk disimpan. <a href="/copyright">Baca kebijakan hak cipta Klypza</a>.</p>
+</section></main>
+</body></html>`;
+  return new Response(html,{headers:securityHeaders({'content-type':'text/html; charset=utf-8','cache-control':'no-cache'})});
 }
 
 function ensurePublicSchema(env) {
@@ -1639,7 +1702,7 @@ export default {
     if (url.pathname === '/api/paddle/webhook') return await handlePaddleWebhook(request,env);
 
     if (url.pathname === '/index.html' && (request.method === 'GET' || request.method === 'HEAD')) return new Response(null,{status:301,headers:securityHeaders({'location':new URL('/',url).toString(),'cache-control':'public,max-age=3600'})});
-    if (url.pathname === '/' && (request.method === 'GET' || request.method === 'HEAD')) { if(request.method==='GET')ctx?.waitUntil(recordPublicVisit(request,env)); return new Response(publicDownloaderPage(env),{headers:securityHeaders({'content-type':'text/html; charset=utf-8','cache-control':'no-cache'})}); }
+    if ((url.pathname === '/' || Object.hasOwn(downloaderPages,url.pathname)) && (request.method === 'GET' || request.method === 'HEAD')) { if(request.method==='GET')ctx?.waitUntil(recordPublicVisit(request,env)); return new Response(publicDownloaderPage(env,url.pathname),{headers:securityHeaders({'content-type':'text/html; charset=utf-8','cache-control':'no-cache'})}); }
     if (['/login','/register','/dashboard','/plans','/reset-password'].includes(url.pathname)) return new Response(null,{status:302,headers:securityHeaders({location:'/', 'cache-control':'no-store'})});
     if (url.pathname === '/hero-wordmark-v2.svg') return new Response(`<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="620" height="124" viewBox="0 0 620 124" role="img" aria-labelledby="title desc">
@@ -1664,8 +1727,9 @@ export default {
 <g transform="translate(4 8) scale(.92)"><path d="M5 31h19M1 48h22M7 65h17" fill="none" stroke="url(#icon)" stroke-width="6" stroke-linecap="round"/><path d="M31 13c0-8 9-13 16-9l44 29c12 8 12 26 0 34L47 96c-7 5-16 0-16-9V13Z" fill="url(#icon)"/><path d="M42 25c0-5 6-8 11-5l30 20c7 5 7 15 0 20L53 80c-5 3-11 0-11-6V25Z" fill="#10204F"/><path d="M60 29v24h-9l16 18 16-18h-9V29H60Z" fill="#fff"/></g>
 <text x="112" y="83" fill="#fff" font-family="Arial,Helvetica,sans-serif" font-size="78" font-weight="900" letter-spacing="-4">K</text><path d="M155 62l34 28h-29l-25-22z" fill="url(#kAccent)"/><text x="194" y="83" fill="#fff" font-family="Arial,Helvetica,sans-serif" font-size="78" font-weight="900" letter-spacing="-4">lypza</text></svg>`,{headers:{'content-type':'image/svg+xml; charset=utf-8','cache-control':'public,max-age=3600'}});
     if (url.pathname === '/klypza-mark.svg') return new Response("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" role=\"img\" aria-label=\"Klypza download logo\">\n<defs><linearGradient id=\"brand\" x1=\"12\" y1=\"12\" x2=\"88\" y2=\"88\" gradientUnits=\"userSpaceOnUse\"><stop stop-color=\"#08D5EE\"/><stop offset=\".48\" stop-color=\"#0877F5\"/><stop offset=\"1\" stop-color=\"#A800ED\"/></linearGradient></defs>\n<path d=\"M5 31h19M1 48h22M7 65h17\" fill=\"none\" stroke=\"url(#brand)\" stroke-width=\"6\" stroke-linecap=\"round\"/>\n<path d=\"M31 13c0-8 9-13 16-9l44 29c12 8 12 26 0 34L47 96c-7 5-16 0-16-9V13Z\" fill=\"url(#brand)\"/>\n<path d=\"M42 25c0-5 6-8 11-5l30 20c7 5 7 15 0 20L53 80c-5 3-11 0-11-6V25Z\" fill=\"#10204F\" opacity=\".96\"/>\n<path d=\"M60 29v24h-9l16 18 16-18h-9V29H60Z\" fill=\"#fff\"/>\n</svg>",{headers:{'content-type':'image/svg+xml; charset=utf-8','cache-control':'public,max-age=3600'}});
-    if (url.pathname === '/robots.txt') return new Response('User-agent: *\nAllow: /\nSitemap: https://klypza.web.id/sitemap.xml\n',{headers:securityHeaders({'content-type':'text/plain; charset=utf-8','cache-control':'public,max-age=3600'})});
-    if (url.pathname === '/sitemap.xml') return new Response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+['/','/about','/how-it-works','/faq','/supported-platforms','/contact','/privacy-policy','/terms','/copyright','/takedown'].map(path=>'<url><loc>https://klypza.web.id'+path+'</loc></url>').join('')+'</urlset>',{headers:securityHeaders({'content-type':'application/xml; charset=utf-8'})});
+    if (url.pathname === '/unduh-video-gratis' && ['GET','HEAD'].includes(request.method)) return indonesianGuide(env);
+    if (url.pathname === '/robots.txt') return new Response('User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: https://klypza.web.id/sitemap.xml\n',{headers:securityHeaders({'content-type':'text/plain; charset=utf-8','cache-control':'public,max-age=3600'})});
+    if (url.pathname === '/sitemap.xml') return new Response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+['/',...Object.keys(downloaderPages),'/unduh-video-gratis','/about','/how-it-works','/faq','/supported-platforms','/contact','/privacy-policy','/terms','/copyright','/takedown'].map(path=>'<url><loc>https://klypza.web.id'+path+'</loc></url>').join('')+'</urlset>',{headers:securityHeaders({'content-type':'application/xml; charset=utf-8'})});
     if (['/about','/how-it-works','/faq','/supported-platforms','/contact','/privacy-policy','/terms','/copyright','/takedown'].includes(url.pathname)) { if(request.method==='GET')ctx?.waitUntil(recordPublicVisit(request,env)); return infoPageResponse(url.pathname.slice(1),env); }
     if (url.pathname === '/api/public-stats') return json({error:'gone',message:'This legacy endpoint is unavailable.'},410);
     if (url.pathname.startsWith('/api/auth/') || url.pathname.startsWith('/api/account') || url.pathname.startsWith('/api/billing/') || ['/api/plans','/api/batch/start','/api/download','/api/download/cancel','/api/download/complete','/api/file'].includes(url.pathname)) return json({error:'gone',message:'This account feature is no longer available.'},410);

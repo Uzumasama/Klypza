@@ -71,3 +71,24 @@ test('public API rejects invalid inputs without a provider call',async ({ reques
   expect((await request.get('/api/public/file?e=1')).status()).toBe(410);
   expect((await request.post('/api/auth/register',{data:{}})).status()).toBe(410);
 });
+
+test('search landing pages expose canonical URLs and a platform preset', async ({ page, request }) => {
+  const entries = [
+    ['/pinterest-video-downloader', 'Pinterest'],
+    ['/instagram-reels-downloader', 'Instagram'],
+    ['/tiktok-video-downloader', 'TikTok'],
+    ['/youtube-shorts-downloader', 'YouTube'],
+  ];
+  const sitemap = await (await request.get('/sitemap.xml')).text();
+  for (const [path, platform] of entries) {
+    expect((await page.goto(path)).status()).toBe(200);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://klypza.web.id' + path);
+    await expect(page.locator('[data-platform="' + platform + '"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#videoUrl')).toBeVisible();
+    expect(sitemap).toContain('https://klypza.web.id' + path);
+  }
+  expect((await page.goto('/unduh-video-gratis')).status()).toBe(200);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'id');
+  await expect(page.getByRole('heading', { name: 'Unduh video gratis dari tautan' })).toBeVisible();
+  expect(sitemap).toContain('https://klypza.web.id/unduh-video-gratis');
+});
