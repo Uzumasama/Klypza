@@ -28,3 +28,5 @@ button:disabled{opacity:.65}
 .download{background:var(--blue);color:white}
 a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--violet);outline-offset:3px}
 @media(max-width:650px){.hero{padding-top:38px}.nav nav{gap:12px}}
+button.download{border:0;font:inherit;font-weight:750;cursor:pointer}
+button.download:disabled{cursor:wait}

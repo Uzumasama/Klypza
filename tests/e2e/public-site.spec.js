@@ -21,9 +21,15 @@ test('public site, metadata and retired account routes', async ({ page, request 
 
 test('single link downloader and countdown without repeated processing', async ({ page }) => {
   let calls=0;
+  let transfers=0;
+  await page.clock.install();
+  await page.route('**/api/public/file?**', route=>{
+    transfers++;
+    return route.fulfill({status:204});
+  });
   await page.route('**/api/public/download?**', route=>{
     calls++;
-    return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({title:'Fixture video',items:[{quality:'720p',name:'fixture.mp4',file:'/api/public/file?fixture=1'}]})});
+    return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({platform:'YouTube',title:'Fixture video',items:[{quality:'720p',name:'fixture.mp4',file:'/api/public/file?fixture=1'}]})});
   });
   await page.goto('/');
   await expect(page.locator('#process')).toBeVisible();
@@ -31,12 +37,17 @@ test('single link downloader and countdown without repeated processing', async (
   await page.locator('#process').click();
   await expect(page.locator('#status')).toContainText('Paste one public video link');
   expect(calls).toBe(0);
-  await page.locator('#videoUrl').fill('https://www.youtube.com/shorts/fixture');
+  await page.locator('#videoUrl').fill('https://www.youtube.com/shorts/CwmG_KOQa9Q');
   await page.locator('[data-platform="YouTube"]').click();
   await page.locator('#process').click();
+  await expect(page.locator('#status')).toHaveText('Video ready.');
+  const download=page.getByRole('button',{name:'Download 720p'});
+  await download.click();
   await expect(page.locator('#status')).toContainText('10');
-  await expect(page.locator('.download')).toHaveCount(0);
-  await expect(page.locator('.download')).toBeVisible({timeout:15000});
+  await page.clock.runFor(9000);
+  expect(transfers).toBe(0);
+  await page.clock.runFor(1000);
+  await expect.poll(()=>transfers).toBe(1);
   expect(calls).toBe(1);
 });
 

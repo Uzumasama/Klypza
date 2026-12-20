@@ -10,7 +10,7 @@ test('homepage and public pages have no account journey',async()=>{
   const home=await get('/');
   assert.equal(home.status,200);
   const html=await home.text();
-  assert.match(html,/countdown|wait=10/);
+  assert.match(html,/countdown|10000/);
   assert.match(html,/Only save videos you own or have permission to download/);
   assert.doesNotMatch(html,/<a[^>]+href="\/(login|register|dashboard|plans)"/);
   const withAnalytics=await worker.fetch(new Request('https://klypza.web.id/'),{...env,CF_WEB_ANALYTICS_TOKEN:'a'.repeat(32)},ctx);
@@ -31,6 +31,14 @@ test('invalid public inputs stop before SaveAPI',async()=>{
   ]) assert.equal((await get('/api/public/download?'+query)).status,status,query);
 });
 
+test('YouTube watch and shortened links require a direct Shorts URL',async()=>{
+  for(const url of ['https://www.youtube.com/watch?v=CwmG_KOQa9Q','https://youtu.be/CwmG_KOQa9Q']){
+    const response=await get('/api/public/download?platform=YouTube&url='+encodeURIComponent(url));
+    assert.equal(response.status,422);
+    assert.equal((await response.json()).error,'shorts_required');
+  }
+});
+
 test('expired public file link does not fetch media',async()=>{
   const response=await get('/api/public/file?e=1');
   assert.equal(response.status,410);
@@ -49,7 +57,7 @@ test('parallel and cached previews reuse one SaveAPI request while preserving qu
     throw new Error('Unexpected fetch '+target);
   });
   const localEnv={SAVEAPI_KEY:'test-only-key',KLYPZA_DB:sqliteBinding(db)};
-  const path='/api/public/download?platform=YouTube&url='+encodeURIComponent('https://www.youtube.com/shorts/example');
+  const path='/api/public/download?platform=YouTube&url='+encodeURIComponent('https://www.youtube.com/shorts/CwmG_KOQa9Q');
   const request=()=>new Request('https://klypza.web.id'+path,{headers:{'CF-Connecting-IP':'203.0.113.20'}});
   const [a,b]=await Promise.all([worker.fetch(request(),localEnv,ctx),worker.fetch(request(),localEnv,ctx)]);
   assert.equal(a.status,200);

@@ -709,9 +709,9 @@ Object.assign(INFO_PAGES, {
   contact:{title:'Contact Klypza',description:'Contact Klypza about support, privacy or copyright.',heading:'Contact Klypza',intro:'Email klypza.contact@gmail.com for help with public links or service questions.',sections:[{heading:'Helpful details',text:'Include the platform, link type and error message. Do not send passwords, session cookies or payment details.'},{heading:'Copyright and privacy',text:'Use the subject Copyright concern or Privacy request so your message can be routed appropriately.'}]},
   'privacy-policy':{title:'Privacy Policy',description:'How Klypza handles public downloader requests and aggregate statistics.',heading:'Privacy Policy',intro:'The public downloader does not require an account. This page describes data used to run and protect it.',sections:[{heading:'Video requests',text:'A submitted public video URL is sent to SaveAPI to process the request. Klypza does not permanently store video files.'},{heading:'Security and statistics',text:'A short-lived keyed hash of the request IP is used to limit abuse and estimate unique visitors. Daily aggregate counts include processing attempts, successes, failures and platforms. Raw IP addresses are not stored in these tables.'},{heading:'Cloudflare and cookies',text:'Cloudflare handles website delivery and Web Analytics for page views, referrers and performance. Cloudflare may process technical request data under its own policies. The public downloader does not need a sign-in cookie. Historical account records remain retained while the former account system is retired.'},{heading:'Advertising',text:'No advertising network script is currently installed. If advertising is enabled later, this policy will be updated before activation.'},{heading:'Privacy requests',text:'Email klypza.contact@gmail.com with Privacy request in the subject. Do not include sensitive credentials.'}]},
   terms:{title:'Terms of Use',description:'Terms for using the public Klypza video downloader responsibly.',heading:'Terms of Use',intro:'Use Klypza only for supported public content that you own or have permission to save.',sections:[{heading:'Your responsibility',text:'Respect copyright, privacy, platform terms and applicable laws. Do not use this service to bypass private content or access controls.'},{heading:'Service limitations',text:'One public video link can be processed per request. Availability and quality depend on the platform and provider. A link may be unavailable, restricted or unsupported.'},{heading:'Abuse protection',text:'Automated or excessive requests may be limited to protect the service. This is an internal security measure, not a user download plan.'},{heading:'Contact',text:'Email klypza.contact@gmail.com with service questions.'}]},
-  'how-it-works':{title:'How It Works',description:'How to process a public video link with Klypza.',heading:'How It Works',intro:'Choose a platform, paste one direct public video URL and select Process video.',sections:[{heading:'Processing',text:'Klypza checks the URL and asks its provider for available video information. Unsupported, private and profile links cannot be processed.'},{heading:'Download',text:'After a successful result, wait ten seconds. Choose a quality if multiple options appear, then use the Klypza Download link. Links expire after a short time.'}]},
+  'how-it-works':{title:'How It Works',description:'How to process a public video link with Klypza.',heading:'How It Works',intro:'Choose a platform, paste one direct public video URL and select Process video.',sections:[{heading:'Processing',text:'Klypza checks the URL and asks its provider for available video information. Unsupported, private and profile links cannot be processed.'},{heading:'Download',text:'Choose a quality for YouTube Shorts when available, then press Download. The download starts after ten seconds. Links expire after a short time.'}]},
   faq:{title:'Frequently Asked Questions',description:'Answers about Klypza public video links, downloads and limitations.',heading:'Frequently Asked Questions',intro:'Quick answers for using the public downloader.',sections:[{heading:'Do I need an account?',text:'No. The public downloader works without registration or a subscription.'},{heading:'Why did my link fail?',text:'The link may point to a profile, private or removed content, an unsupported post type, or a video temporarily unavailable from the provider.'},{heading:'Why are some qualities missing?',text:'Only qualities returned by the provider for that video appear. Processing the same link again will not create unavailable qualities.'},{heading:'Can I save any video?',text:'Only save videos you own or have permission to download. Copyright remains with the creator and platform terms apply.'}]},
-  'supported-platforms':{title:'Supported Platforms',description:'Public video URL types supported by Klypza.',heading:'Supported Platforms',intro:'Klypza supports direct public video links from five platforms.',sections:[{heading:'TikTok',text:'Direct video post links and supported short links.'},{heading:'Instagram',text:'Public Reel links.'},{heading:'Facebook',text:'Public Reel links and supported short links.'},{heading:'YouTube',text:'Public video and Shorts links. Available qualities depend on the provider.'},{heading:'Pinterest',text:'Public video Pin links and supported short links.'}]},
+  'supported-platforms':{title:'Supported Platforms',description:'Public video URL types supported by Klypza.',heading:'Supported Platforms',intro:'Klypza supports direct public video links from five platforms.',sections:[{heading:'TikTok',text:'Direct video post links and supported short links.'},{heading:'Instagram',text:'Public Reel links.'},{heading:'Facebook',text:'Public Reel links and supported short links.'},{heading:'YouTube',text:'Only direct YouTube Shorts links, such as youtube.com/shorts/VIDEO_ID. Available qualities depend on the provider.'},{heading:'Pinterest',text:'Public video Pin links and supported short links.'}]},
   takedown:{title:'Report Content or Takedown',description:'Report copyright or content concerns to Klypza.',heading:'Report Content or Takedown',intro:'Send content or copyright concerns to klypza.contact@gmail.com with Takedown request in the subject.',sections:[{heading:'What to include',text:'Provide the URL involved, the work or right at issue, your relationship to it, a description of the concern and the action requested.'},{heading:'Review',text:'Klypza reviews sufficiently detailed reports and may request more information. Do not send passwords or unrelated personal data.'}]}
 });
 function infoPageResponse(slug,env){
@@ -1427,17 +1427,71 @@ function webAnalyticsTag(env){
 }
 
 function publicDownloaderPage(env){
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Free Social Video Downloader | Klypza</title><meta name="description" content="Process one supported public video link from TikTok, Instagram Reels, Facebook Reels, YouTube or Pinterest with Klypza."><meta name="robots" content="index,follow,max-image-preview:large"><link rel="canonical" href="https://klypza.web.id/"><meta property="og:type" content="website"><meta property="og:site_name" content="Klypza"><meta property="og:url" content="https://klypza.web.id/"><meta property="og:title" content="Free Social Video Downloader | Klypza"><meta property="og:description" content="Process one supported public video link from TikTok, Instagram, Facebook, YouTube or Pinterest."><link rel="icon" href="/klypza-mark.svg" type="image/svg+xml"><link rel="stylesheet" href="/downloader.css?v=2"></head><body>
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Free Social Video Downloader | Klypza</title><meta name="description" content="Process one supported public video link from TikTok, Instagram Reels, Facebook Reels, YouTube Shorts or Pinterest with Klypza."><meta name="robots" content="index,follow,max-image-preview:large"><link rel="canonical" href="https://klypza.web.id/"><meta property="og:type" content="website"><meta property="og:site_name" content="Klypza"><meta property="og:url" content="https://klypza.web.id/"><meta property="og:title" content="Free Social Video Downloader | Klypza"><meta property="og:description" content="Process one supported public video link from TikTok, Instagram, Facebook, YouTube Shorts or Pinterest."><link rel="icon" href="/klypza-mark.svg" type="image/svg+xml"><link rel="stylesheet" href="/downloader.css?v=3"></head><body>
   <header><div class="nav"><a class="brand" href="/"><img src="/klypza-mark.svg" width="36" height="36" alt="">Klypza</a><nav aria-label="Main navigation"><a href="/how-it-works">Help</a><a href="/faq">FAQ</a><a href="/supported-platforms">Platforms</a><a href="/about">About</a></nav></div></header>
   <section class="hero"><span class="hero-mark"><img src="/klypza-mark.svg" width="48" height="48" alt=""></span><h1>Download supported public videos, one link at a time.</h1><p>No account or subscription. Choose a platform, paste one public video link and process it securely.</p></section>
-  <main class="wrap"><section class="tool"><h2>Video downloader</h2><div class="platforms" id="platforms"><button class="platform active" aria-pressed="true" data-platform="TikTok">TikTok</button><button class="platform" aria-pressed="false" data-platform="Instagram">Instagram</button><button class="platform" aria-pressed="false" data-platform="Facebook">Facebook</button><button class="platform" aria-pressed="false" data-platform="YouTube">YouTube</button><button class="platform" aria-pressed="false" data-platform="Pinterest">Pinterest</button></div>
+  <main class="wrap"><section class="tool"><h2>Video downloader</h2><div class="platforms" id="platforms"><button class="platform active" aria-pressed="true" data-platform="TikTok">TikTok</button><button class="platform" aria-pressed="false" data-platform="Instagram">Instagram</button><button class="platform" aria-pressed="false" data-platform="Facebook">Facebook</button><button class="platform" aria-pressed="false" data-platform="YouTube">YouTube Shorts</button><button class="platform" aria-pressed="false" data-platform="Pinterest">Pinterest</button></div>
   <label for="videoUrl">Public video link</label><input id="videoUrl" type="url" inputmode="url" maxlength="2000" placeholder="https://..." autocomplete="off"><button id="process" type="button">Process video</button><div class="status" id="status" role="status"></div><div class="result" id="result"></div><p class="legal">Only save videos you own or have permission to download. Copyright remains with the original creator, and each platform’s terms apply.</p></section>
-  <section class="info"><h2>How it works</h2><p>Choose TikTok, Instagram, Facebook, YouTube or Pinterest. Paste one direct public video post URL and process it. After a successful result, wait 10 seconds and choose an available quality. Private, restricted, profile and unsupported links cannot be processed.</p><p><a href="/how-it-works">Read the help guide</a> or <a href="/faq">common questions</a>.</p></section><div class="ad-slot" id="ad-slot" data-network="monetag" aria-label="Advertisement"></div><footer class="legal"><a href="/privacy-policy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/copyright">Copyright</a> · <a href="/takedown">Report content</a> · <a href="/contact">Contact</a></footer></main>
+  <section class="info"><h2>How it works</h2><p>Choose TikTok, Instagram, Facebook, YouTube Shorts or Pinterest. Paste one direct public video post URL and process it. Choose a quality for YouTube Shorts when available. Press Download to start the 10-second countdown. Private, restricted, profile and unsupported links cannot be processed.</p><p><a href="/how-it-works">Read the help guide</a> or <a href="/faq">common questions</a>.</p></section><div class="ad-slot" id="ad-slot" data-network="monetag" aria-label="Advertisement"></div><footer class="legal"><a href="/privacy-policy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/copyright">Copyright</a> · <a href="/takedown">Report content</a> · <a href="/contact">Contact</a></footer></main>
 <script>
 (function(){var selected='TikTok',busy=false,timer=null;var input=document.getElementById('videoUrl'),status=document.getElementById('status'),result=document.getElementById('result'),process=document.getElementById('process');
-document.querySelectorAll('.platform').forEach(function(b){b.onclick=function(){selected=b.dataset.platform;document.querySelectorAll('.platform').forEach(function(x){x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',String(x===b))});input.focus();}});
-function esc(v){return String(v||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-process.onclick=async function(){if(busy)return;if(timer){clearInterval(timer);timer=null}var url=input.value.trim();if(!url){status.textContent='Paste one public video link first.';input.focus();return}busy=true;process.disabled=true;result.innerHTML='';status.textContent='Processing video…';try{var r=await fetch('/api/public/download?url='+encodeURIComponent(url)+'&platform='+encodeURIComponent(selected),{headers:{Accept:'application/json'}});var d=await r.json();if(!r.ok)throw Error(d.message||'The video could not be processed.');var items=Array.isArray(d.items)?d.items:[];if(!items.length)throw Error('No downloadable video was found.');var wait=10;status.innerHTML='Video ready. Download links unlock in <span class="countdown">'+wait+'</span> seconds.';timer=setInterval(function(){wait--;var n=document.querySelector('.countdown');if(n)n.textContent=wait;if(wait<=0){clearInterval(timer);timer=null;status.textContent='Ready to download.';result.innerHTML='<h3>'+esc(d.title||'Video')+'</h3>'+items.map(function(it){return '<div class="item"><div class="meta"><strong>'+esc(it.quality||'Video')+'</strong><div>'+esc(it.name||'video.mp4')+'</div></div><a class="download" href="'+esc(it.file)+'">Download</a></div>'}).join('')}},1000);}catch(e){status.textContent=e.message||'Unable to process this link.'}finally{busy=false;process.disabled=false}};
+document.querySelectorAll('.platform').forEach(function(b){b.onclick=function(){selected=b.dataset.platform;document.querySelectorAll('.platform').forEach(function(x){x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',String(x===b))});input.placeholder=selected==='YouTube'?'https://youtube.com/shorts/…':'https://…';input.focus();}});
+result.addEventListener('click',function(event){
+  var button=event.target.closest('button.download');
+  if(!button||timer)return;
+  result.querySelectorAll('button').forEach(function(control){control.disabled=true});
+  var deadline=Date.now()+10000;
+  function tick(){
+    var remaining=Math.ceil((deadline-Date.now())/1000);
+    if(remaining>0){status.textContent='Download starts in '+remaining+' seconds.';return}
+    clearInterval(timer);
+    timer=null;
+    result.querySelectorAll('button').forEach(function(control){control.disabled=false});
+    status.textContent='Starting download…';
+    window.location.assign(button.dataset.file);
+  }
+  timer=setInterval(tick,250);
+  tick();
+});
+process.onclick=async function(){
+  if(busy)return;
+  var url=input.value.trim();
+  if(!url){status.textContent='Paste one public video link first.';input.focus();return}
+  if(timer){clearInterval(timer);timer=null}
+  busy=true;
+  process.disabled=true;
+  result.replaceChildren();
+  status.textContent='Processing video…';
+  try{
+    var response=await fetch('/api/public/download?url='+encodeURIComponent(url)+'&platform='+encodeURIComponent(selected),{headers:{Accept:'application/json'}});
+    var data=await response.json();
+    if(!response.ok)throw Error(data.message||'The video could not be processed.');
+    var items=Array.isArray(data.items)?data.items.filter(function(item){
+      return typeof item.file==='string'&&item.file.startsWith('/api/public/file?');
+    }):[];
+    if(!items.length)throw Error('No downloadable video was found.');
+    var title=document.createElement('h3');
+    title.textContent=data.title||'Video';
+    result.append(title);
+    items.forEach(function(item){
+      var row=document.createElement('div');
+      row.className='item';
+      var button=document.createElement('button');
+      button.type='button';
+      button.className='download';
+      button.dataset.file=item.file;
+      button.textContent=data.platform==='YouTube'&&item.quality?'Download '+item.quality:'Download';
+      row.append(button);
+      result.append(row);
+    });
+    status.textContent='Video ready.';
+  }catch(error){
+    status.textContent=error.message||'Unable to process this link.';
+  }finally{
+    busy=false;
+    process.disabled=false;
+  }
+};
 })();</script></body></html>`.replace('</head>',webAnalyticsTag(env)+'</head>');
 }
 
@@ -1508,6 +1562,9 @@ async function handlePublicDownload(url,env,request){
   const target=String(url.searchParams.get('url')||'').trim();let parsed;
   try{parsed=new URL(target);if(parsed.protocol!=='https:'||parsed.username||parsed.password||target.length>2000||url.searchParams.getAll('url').length!==1)throw new Error('bad')}catch{return json({error:'bad_url',message:'Paste one complete public video URL beginning with https://'},400)}
   const platform=detectPlatform(parsed.hostname);if(!platform)return json({error:'unsupported',message:'Unsupported platform. Use TikTok, Instagram, Facebook, YouTube or Pinterest.'},400);
+  if(platform==='YouTube'&&(!['youtube.com','www.youtube.com','m.youtube.com'].includes(parsed.hostname)||!/^\/shorts\/[A-Za-z0-9_-]{11}\/?$/.test(parsed.pathname))){
+    return json({error:'shorts_required',message:'Klypza supports YouTube Shorts only. Paste a direct youtube.com/shorts/ link.'},422);
+  }
   if(!isSupportedVideoUrl(platform,parsed)||isProfileLink(platform,parsed))return json({error:'unsupported_video_url',message:'Paste a direct supported public video post URL, not a profile page.'},422);
   const chosen=String(url.searchParams.get('platform')||'');if(chosen!==platform||url.searchParams.getAll('platform').length!==1)return json({error:'platform_mismatch',message:'The selected platform does not match this link.'},400);
   let limited;try{limited=await publicRateLimit(request,env)}catch{return json({error:'temporary_error',message:'The service is temporarily unavailable. Please try again.'},503)}
@@ -1535,7 +1592,10 @@ async function resolvePublicPreview(platform,parsed,env){
   try{res=await fetchSaveApiPreview(api,env.SAVEAPI_KEY)}catch{return json({error:'upstream_timeout',message:'The video provider did not respond. Please try again shortly.'},504)}
   let data;try{data=await res.json()}catch{return unreadableSaveApiPreview(res)}
   if(!res.ok||!data||data.success===false)return publicSaveApiError(data,res.status,res.headers.get('Retry-After'));
-  const out=normalize(data);out.items=out.items.filter(x=>x.type==='video');if(!out.items.length)return json({error:'no_video',message:'No supported public video was found.'},422);
+  const out=normalize(data);out.items=out.items.filter(x=>x.type==='video');
+  // Prefer the standard TikTok variant when offered alongside the HD variant.
+  if(platform==='TikTok')out.items.sort((a,b)=>Number(/\bHD\b/i.test(a.quality))-Number(/\bHD\b/i.test(b.quality)));
+  out.items=out.items.slice(0,1);if(!out.items.length)return json({error:'no_video',message:'No supported public video was found.'},422);
   const expires=Date.now()+20*60*1000,items=[];
   for(let i=0;i<out.items.length;i++){const it=out.items[i],ext=guessExt(it),name=`${platform}_${slug(out.title)||'video'}_${i+1}.${ext}`;const sig=await hmac(env.SAVEAPI_KEY,`${it.url}\n${name}\n${expires}\n`);items.push({quality:it.quality||'',name,file:`/api/public/file?u=${encodeURIComponent(it.url)}&n=${encodeURIComponent(name)}&e=${expires}&s=${sig}`})}
   return json({platform,title:out.title,author:out.author,items});

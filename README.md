@@ -1,6 +1,6 @@
 # Klypza
 
-Klypza is a public downloader for supported TikTok, Instagram, Facebook, YouTube and Pinterest videos. Visitors choose a platform, paste one direct public video URL, process it, wait ten seconds, and download an available quality. No account or subscription is required.
+Klypza is a public downloader for supported TikTok, Instagram, Facebook, YouTube Shorts and Pinterest videos. Visitors choose a platform, paste one direct public video URL, process it, then press Download to start the ten-second countdown. No account or subscription is required.
 
 Production: https://klypza.web.id/
 
