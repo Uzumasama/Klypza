@@ -1451,7 +1451,13 @@ function publicDownloaderPage(env,path='/'){
   <section class="info">${guide||'<h2>How it works</h2><p>Choose TikTok, Instagram, Facebook, YouTube Shorts or Pinterest. Paste one direct public video post URL and process it. Choose a quality for YouTube Shorts when available. Press Download to start the 10-second countdown. Private, restricted, profile and unsupported links cannot be processed.</p><p><a href="/how-it-works">Read the help guide</a> or <a href="/faq">common questions</a>.</p>'}</section><section class="info"><h2>Explore download tools</h2><nav class="tool-links" aria-label="Download tools">${platformLinks}</nav><p><a href="/free-video-download-guide">Free video download guide</a></p></section><div class="ad-slot" id="ad-slot" data-network="monetag" aria-label="Advertisement"></div><footer class="legal"><a href="/privacy-policy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/copyright">Copyright</a> · <a href="/takedown">Report content</a> · <a href="/contact">Contact</a></footer></main>
 <script>
 (function(){var selected='${platform}',busy=false,timer=null;var input=document.getElementById('videoUrl'),status=document.getElementById('status'),result=document.getElementById('result'),process=document.getElementById('process');
-document.querySelectorAll('.platform').forEach(function(b){b.onclick=function(){selected=b.dataset.platform;document.querySelectorAll('.platform').forEach(function(x){x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',String(x===b))});input.placeholder=selected==='YouTube'?'https://youtube.com/shorts/…':'https://…';input.focus();}});
+function resetResult(){
+  if(timer){clearInterval(timer);timer=null}
+  result.replaceChildren();
+  status.textContent='';
+}
+input.addEventListener('input',resetResult);
+document.querySelectorAll('.platform').forEach(function(b){b.onclick=function(){if(busy)return;resetResult();selected=b.dataset.platform;document.querySelectorAll('.platform').forEach(function(x){x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',String(x===b))});input.placeholder=selected==='YouTube'?'https://youtube.com/shorts/…':'https://…';input.focus();}});
 result.addEventListener('click',function(event){
   var button=event.target.closest('button.download');
   if(!button||timer)return;
@@ -1482,6 +1488,8 @@ process.onclick=async function(){
   if(timer){clearInterval(timer);timer=null}
   busy=true;
   process.disabled=true;
+  input.disabled=true;
+  document.querySelectorAll('.platform').forEach(function(button){button.disabled=true});
   result.replaceChildren();
   status.textContent='Processing video…';
   try{
@@ -1512,6 +1520,8 @@ process.onclick=async function(){
   }finally{
     busy=false;
     process.disabled=false;
+    input.disabled=false;
+    document.querySelectorAll('.platform').forEach(function(button){button.disabled=false});
   }
 };
 })();</script></body></html>`.replace('</head>',webAnalyticsTag(env)+'</head>');

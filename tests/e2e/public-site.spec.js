@@ -96,3 +96,25 @@ test('search landing pages expose canonical URLs and a platform preset', async (
   expect(sitemap).toContain('https://klypza.web.id/free-video-download-guide');
   expect(sitemap).not.toContain('/unduh-video-gratis');
 });
+
+test('changing the input cancels a pending download and removes the old result', async ({page})=>{
+  await page.clock.install();
+  let transfers=0;
+  await page.route('**/api/public/file?**',route=>{transfers++;return route.fulfill({status:204})});
+  await page.route('**/api/public/download?**',route=>route.fulfill({
+    contentType:'application/json',
+    body:JSON.stringify({platform:'TikTok',title:'Fixture',items:[{file:'/api/public/file?fixture=1'}]})
+  }));
+  await page.goto('/');
+  await page.locator('#videoUrl').fill('https://vt.tiktok.com/example/');
+  await page.locator('#process').click();
+  await page.getByRole('button',{name:'Download',exact:true}).click();
+  await page.locator('#videoUrl').fill('https://vt.tiktok.com/another/');
+  await expect(page.locator('#result')).toBeEmpty();
+  await page.clock.runFor(11000);
+  expect(transfers).toBe(0);
+  await page.locator('#process').click();
+  await expect(page.getByRole('button',{name:'Download',exact:true})).toBeVisible();
+  await page.locator('[data-platform="Pinterest"]').click();
+  await expect(page.locator('#result')).toBeEmpty();
+});
