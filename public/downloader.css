@@ -6,7 +6,17 @@ header{background:white;color:var(--navy);border-bottom:1px solid #dfe5f3}
 .nav a{color:var(--navy);margin-left:0}
 .nav nav{display:flex;flex-wrap:wrap;gap:16px;font-size:.9rem}
 .brand{display:inline-flex;align-items:center;gap:10px;color:var(--navy)}
-.brand img{width:40px;height:32px;object-fit:contain}
+.brand img{display:block;width:36px;height:36px}
+.hero-mark{
+  display:inline-grid;
+  place-items:center;
+  width:68px;
+  height:68px;
+  border-radius:18px;
+  margin-bottom:18px;
+  background:white;
+}
+.hero-mark img{display:block;width:48px;height:48px}
 .hero{background:linear-gradient(120deg,var(--navy) 30%,#253e87 75%,var(--violet));padding:62px 20px 76px}
 .hero h1{font-size:clamp(2rem,5vw,3.65rem);letter-spacing:-.055em;text-wrap:balance}
 .wrap{margin-top:-48px;position:relative}
