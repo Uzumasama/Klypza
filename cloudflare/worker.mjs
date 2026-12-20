@@ -1446,7 +1446,7 @@ function publicDownloaderPage(env,path='/'){
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} | Klypza</title><meta name="description" content="${description}"><meta name="robots" content="index,follow,max-image-preview:large"><link rel="canonical" href="${canonical}"><meta property="og:type" content="website"><meta property="og:site_name" content="Klypza"><meta property="og:url" content="${canonical}"><meta property="og:title" content="${title} | Klypza"><meta property="og:description" content="${description}"><link rel="icon" href="/klypza-mark.svg" type="image/svg+xml"><link rel="stylesheet" href="/downloader.css?v=4"></head><body>
   <header><div class="nav"><a class="brand" href="/"><img src="/klypza-mark.svg" width="36" height="36" alt="">Klypza</a><nav aria-label="Main navigation"><a href="/how-it-works">Help</a><a href="/faq">FAQ</a><a href="/supported-platforms">Platforms</a><a href="/about">About</a></nav></div></header>
   <section class="hero"><span class="hero-mark"><img src="/klypza-mark.svg" width="48" height="48" alt=""></span><h1>${page?title:'Download supported public videos, one link at a time.'}</h1><p>${page?description:'No account or subscription. Choose a platform and paste one public video link.'}</p></section>
-  <main class="wrap"><section class="tool" id="downloader"><h2>Video downloader</h2><div class="platforms" id="platforms"><button class="platform${platform==='TikTok'?' active':''}" aria-pressed="${platform==='TikTok'}" data-platform="TikTok">TikTok</button><button class="platform${platform==='Instagram'?' active':''}" aria-pressed="${platform==='Instagram'}" data-platform="Instagram">Instagram</button><button class="platform${platform==='Facebook'?' active':''}" aria-pressed="${platform==='Facebook'}" data-platform="Facebook">Facebook</button><button class="platform${platform==='YouTube'?' active':''}" aria-pressed="${platform==='YouTube'}" data-platform="YouTube">YouTube Shorts</button><button class="platform${platform==='Pinterest'?' active':''}" aria-pressed="${platform==='Pinterest'}" data-platform="Pinterest">Pinterest</button></div>
+  <main class="wrap"><section class="tool" id="downloader"><h2>Video downloader</h2><noscript><p>Enable JavaScript in your browser to process and download a video.</p></noscript><div class="platforms" id="platforms"><button class="platform${platform==='TikTok'?' active':''}" aria-pressed="${platform==='TikTok'}" data-platform="TikTok">TikTok</button><button class="platform${platform==='Instagram'?' active':''}" aria-pressed="${platform==='Instagram'}" data-platform="Instagram">Instagram</button><button class="platform${platform==='Facebook'?' active':''}" aria-pressed="${platform==='Facebook'}" data-platform="Facebook">Facebook</button><button class="platform${platform==='YouTube'?' active':''}" aria-pressed="${platform==='YouTube'}" data-platform="YouTube">YouTube Shorts</button><button class="platform${platform==='Pinterest'?' active':''}" aria-pressed="${platform==='Pinterest'}" data-platform="Pinterest">Pinterest</button></div>
   <label for="videoUrl">Public video link</label><input id="videoUrl" type="url" inputmode="url" maxlength="2000" placeholder="https://..." autocomplete="off"><button id="process" type="button">Process video</button><div class="status" id="status" role="status"></div><div class="result" id="result"></div><p class="legal">Only save videos you own or have permission to download. Copyright remains with the original creator, and each platform’s terms apply.</p></section>
   <section class="info">${guide||'<h2>How it works</h2><p>Choose TikTok, Instagram, Facebook, YouTube Shorts or Pinterest. Paste one direct public video post URL and process it. Choose a quality for YouTube Shorts when available. Press Download to start the 10-second countdown. Private, restricted, profile and unsupported links cannot be processed.</p><p><a href="/how-it-works">Read the help guide</a> or <a href="/faq">common questions</a>.</p>'}</section><section class="info"><h2>Explore download tools</h2><nav class="tool-links" aria-label="Download tools">${platformLinks}</nav><p><a href="/free-video-download-guide">Free video download guide</a></p></section><div class="ad-slot" id="ad-slot" data-network="monetag" aria-label="Advertisement"></div><footer class="legal"><a href="/privacy-policy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/copyright">Copyright</a> · <a href="/takedown">Report content</a> · <a href="/contact">Contact</a></footer></main>
 <script>
@@ -1520,8 +1520,11 @@ process.onclick=async function(){
   result.replaceChildren();
   status.textContent='Processing video…';
   try{
-    var response=await fetch('/api/public/download?url='+encodeURIComponent(url)+'&platform='+encodeURIComponent(selected),{headers:{Accept:'application/json'}});
-    var data=await response.json();
+    var response=await fetch('/api/public/download?url='+encodeURIComponent(url)+'&platform='+encodeURIComponent(selected),{headers:{Accept:'application/json'},signal:AbortSignal.timeout(35000)});
+    var data;
+    try{data=await response.json()}catch{
+      throw Error('The service returned an unreadable response. Please try again shortly.');
+    }
     if(!response.ok)throw Error(data.message||'The video could not be processed.');
     var items=Array.isArray(data.items)?data.items.filter(function(item){
       return typeof item.file==='string'&&item.file.startsWith('/api/public/file?');
@@ -1543,7 +1546,13 @@ process.onclick=async function(){
     });
     status.textContent='Video ready.';
   }catch(error){
-    status.textContent=error.message||'Unable to process this link.';
+    if(error.name==='TimeoutError'||error.name==='AbortError'){
+      status.textContent='Processing took too long. Please try again shortly.';
+    }else if(error instanceof TypeError){
+      status.textContent='Could not connect to the video service. Check your connection and try again.';
+    }else{
+      status.textContent=error.message||'Unable to process this link.';
+    }
   }finally{
     busy=false;
     process.disabled=false;
@@ -1675,12 +1684,23 @@ async function handlePublicDownload(url,env,request){
   const chosen=String(url.searchParams.get('platform')||'');if(chosen!==platform||url.searchParams.getAll('platform').length!==1)return json({error:'platform_mismatch',message:'The selected platform does not match this link.'},400);
   let limited;try{limited=await publicRateLimit(request,env)}catch{return json({error:'temporary_error',message:'The service is temporarily unavailable. Please try again.'},503)}
   if(!limited.ok)return json({error:'rate_limited',message:'Too many requests. Please wait a few minutes and try again.'},429,{'Retry-After':String(limited.retryAfter)});
+  // Fragments are never sent upstream and must not bypass metadata reuse.
+  parsed.hash='';
   const key=platform+':'+parsed.href,now=Date.now(),cached=publicPreviews.get(key);
   if(cached&&cached.expires>now)return (await cached.promise).clone();
   const promise=resolvePublicPreview(platform,parsed,env);
+  for(const [cachedKey,entry] of publicPreviews){
+    if(entry.expires<=now)publicPreviews.delete(cachedKey);
+  }
+  while(publicPreviews.size>=100){
+    publicPreviews.delete(publicPreviews.keys().next().value);
+  }
   publicPreviews.set(key,{expires:now+PUBLIC_PREVIEW_TTL,promise});
-  if(publicPreviews.size>100)for(const [k,v] of publicPreviews)if(v.expires<=now)publicPreviews.delete(k);
-  promise.then(response=>{if(!response.ok)publicPreviews.delete(key)},()=>publicPreviews.delete(key));
+  promise.then(response=>{
+    if(!response.ok&&publicPreviews.get(key)?.promise===promise)publicPreviews.delete(key);
+  },()=>{
+    if(publicPreviews.get(key)?.promise===promise)publicPreviews.delete(key);
+  });
   return (await promise).clone();
 }
 

@@ -162,3 +162,16 @@ test('expired results stop before transfer and explain how to refresh',async({pa
   await page.clock.runFor(11000);
   expect(transfers).toBe(0);
 });
+
+test('unreadable processing responses explain recovery and restore the form',async({page})=>{
+  await page.route('**/api/public/download?**',route=>route.fulfill({
+    status:502,contentType:'text/html',body:'<html>Gateway unavailable</html>'
+  }));
+  await page.goto('/');
+  await page.locator('#videoUrl').fill('https://vt.tiktok.com/example/');
+  await page.locator('#process').click();
+  await expect(page.locator('#status')).toContainText('unreadable response');
+  await expect(page.locator('#process')).toBeEnabled();
+  await expect(page.locator('#videoUrl')).toBeEnabled();
+  await expect(page.locator('#result')).toBeEmpty();
+});
