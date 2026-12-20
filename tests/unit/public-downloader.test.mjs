@@ -13,6 +13,8 @@ test('homepage and public pages have no account journey',async()=>{
   assert.match(html,/countdown|wait=10/);
   assert.match(html,/Only save videos you own or have permission to download/);
   assert.doesNotMatch(html,/<a[^>]+href="\/(login|register|dashboard|plans)"/);
+  const withAnalytics=await worker.fetch(new Request('https://klypza.web.id/'),{...env,CF_WEB_ANALYTICS_TOKEN:'a'.repeat(32)},ctx);
+  assert.match(await withAnalytics.text(),/static\.cloudflareinsights\.com\/beacon\.min\.js/);
   for(const path of ['/about','/how-it-works','/faq','/supported-platforms','/privacy-policy','/terms','/copyright','/contact','/takedown']) assert.equal((await get(path)).status,200,path);
   for(const path of ['/login','/register','/dashboard','/plans']) assert.equal((await get(path)).status,302,path);
   assert.doesNotMatch(await (await get('/sitemap.xml')).text(),/\/plans/);
