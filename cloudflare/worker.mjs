@@ -1437,11 +1437,10 @@ function publicDownloaderPage(env,path='/'){
     tool=>'<a href="'+tool.path+'">'+tool.title+'</a>'
   ).join('');
   const guide=page?[
-    '<h2>How to use this downloader</h2><ol><li>'+page.copy+'</li>',
-    '<li>Paste the link and press Process video.</li>',
-    '<li>Press Download. The transfer starts after the 10-second countdown.</li></ol>',
+    '<h2>How to use the '+page.title+'</h2><p>'+page.copy+'</p>',
     '<h2>Supported links and limitations</h2><p>'+page.limits+'</p>',
-    '<p>If the source is unavailable, check the original post in your browser before trying again.</p>'
+    '<h2>When a link does not work</h2><p>'+page.help+'</p>',
+    '<p>For other errors, check that the original post still opens publicly in your browser. See <a href="/faq">common questions</a> or <a href="/contact">contact Klypza</a>.</p>'
   ].join(''):'';
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} | Klypza</title><meta name="description" content="${description}"><meta name="robots" content="index,follow,max-image-preview:large"><link rel="canonical" href="${canonical}"><meta property="og:type" content="website"><meta property="og:site_name" content="Klypza"><meta property="og:url" content="${canonical}"><meta property="og:title" content="${title} | Klypza"><meta property="og:description" content="${description}"><link rel="icon" href="/klypza-mark.svg" type="image/svg+xml"><link rel="stylesheet" href="/downloader.css?v=7"></head><body>
   <header><div class="nav"><a class="brand" href="/"><img src="/klypza-mark.svg" width="36" height="36" alt="">Klypza</a><nav aria-label="Main navigation"><a href="/how-it-works">Help</a><a href="/faq">FAQ</a><a href="/supported-platforms">Platforms</a><a href="/about">About</a></nav></div></header>
