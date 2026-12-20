@@ -1448,23 +1448,6 @@ function publicDownloaderPage(env,path='/'){
   <section class="hero"><span class="hero-mark"><img src="/klypza-mark.svg" width="48" height="48" alt=""></span><h1>${page?title:'Download supported public videos, one link at a time.'}</h1><p>${page?description:'No account or subscription. Choose a platform and paste one public video link.'}</p></section>
   <main class="wrap"><section class="tool" id="downloader"><h2>Video downloader</h2><noscript><p>Enable JavaScript in your browser to process and download a video.</p></noscript><div class="platforms" id="platforms"><button class="platform${platform==='TikTok'?' active':''}" aria-pressed="${platform==='TikTok'}" data-platform="TikTok">TikTok</button><button class="platform${platform==='Instagram'?' active':''}" aria-pressed="${platform==='Instagram'}" data-platform="Instagram">Instagram</button><button class="platform${platform==='Facebook'?' active':''}" aria-pressed="${platform==='Facebook'}" data-platform="Facebook">Facebook</button><button class="platform${platform==='YouTube'?' active':''}" aria-pressed="${platform==='YouTube'}" data-platform="YouTube">YouTube Shorts</button><button class="platform${platform==='Pinterest'?' active':''}" aria-pressed="${platform==='Pinterest'}" data-platform="Pinterest">Pinterest</button></div>
   <label for="videoUrl">Public video link</label><input id="videoUrl" type="url" inputmode="url" maxlength="2000" placeholder="https://..." autocomplete="off"><button id="process" type="button">Process video</button><div class="status" id="status" role="status"></div><div class="result" id="result"></div><p class="legal">Only save videos you own or have permission to download. Copyright remains with the original creator, and each platform’s terms apply.</p></section>
-<aside class="banner-ad" aria-label="Advertisement">
-<p>Advertisement</p>
-<div class="banner-ad-frame">
-<script>
-atOptions = {
-  'key': '942f25757d811f0dd3040f6a7bb790ba',
-  'format': 'iframe',
-  'height': 250,
-  'width': 300,
-  'params': {}
-};
-</script>
-<script data-cfasync="false" src="https://bellnewyork.org/22/942f25757d811f0dd3040f6a7bb790ba"></script>
-</div>
-</aside>
-  <section class="info">${guide||'<h2>How it works</h2><p>Choose TikTok, Instagram, Facebook, YouTube Shorts or Pinterest. Paste one direct public video post URL and process it. Choose a quality for YouTube Shorts when available. Press Download to start the 10-second countdown. Private, restricted, profile and unsupported links cannot be processed.</p><p><a href="/how-it-works">Read the help guide</a> or <a href="/faq">common questions</a>.</p>'}</section><section class="info"><h2>Explore download tools</h2><nav class="tool-links" aria-label="Download tools">${platformLinks}</nav><p><a href="/free-video-download-guide">Free video download guide</a></p></section><footer class="legal"><a href="/privacy-policy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/copyright">Copyright</a> · <a href="/takedown">Report content</a> · <a href="/contact">Contact</a></footer></main>
-
 <script>
 (function(){
   if(document.getElementById('monetag-inpage'))return;
@@ -1585,7 +1568,25 @@ process.onclick=async function(){
     document.querySelectorAll('.platform').forEach(function(button){button.disabled=false});
   }
 };
-})();</script></body></html>`.replace('</head>',webAnalyticsTag(env)+'</head>');
+})();</script>
+<aside class="banner-ad" aria-label="Advertisement">
+<p>Advertisement</p>
+<div class="banner-ad-frame">
+<script>
+atOptions = {
+  'key': '942f25757d811f0dd3040f6a7bb790ba',
+  'format': 'iframe',
+  'height': 250,
+  'width': 300,
+  'params': {}
+};
+</script>
+<script data-cfasync="false" src="https://bellnewyork.org/22/942f25757d811f0dd3040f6a7bb790ba"></script>
+</div>
+</aside>
+  <section class="info">${guide||'<h2>How it works</h2><p>Choose TikTok, Instagram, Facebook, YouTube Shorts or Pinterest. Paste one direct public video post URL and process it. Choose a quality for YouTube Shorts when available. Press Download to start the 10-second countdown. Private, restricted, profile and unsupported links cannot be processed.</p><p><a href="/how-it-works">Read the help guide</a> or <a href="/faq">common questions</a>.</p>'}</section><section class="info"><h2>Explore download tools</h2><nav class="tool-links" aria-label="Download tools">${platformLinks}</nav><p><a href="/free-video-download-guide">Free video download guide</a></p></section><footer class="legal"><a href="/privacy-policy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/copyright">Copyright</a> · <a href="/takedown">Report content</a> · <a href="/contact">Contact</a></footer></main>
+
+</body></html>`.replace('</head>',webAnalyticsTag(env)+'</head>');
 }
 
 function englishDownloadGuide(env) {

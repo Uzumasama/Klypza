@@ -214,3 +214,25 @@ test('Adsterra banner initializes with the supplied zone and reserved dimensions
 
   await expect(page.locator('#process')).toBeEnabled();
 });
+
+test('downloader works while the Adsterra loader is still pending',async({page})=>{
+  let release;
+  const gate=new Promise(resolve=>{release=resolve});
+  await page.route('https://bellnewyork.org/22/942f25757d811f0dd3040f6a7bb790ba',async route=>{
+    await gate;
+    await route.fulfill({contentType:'application/javascript',body:''});
+  });
+  await page.route('https://nap5k.com/tag.min.js',route=>route.fulfill({contentType:'application/javascript',body:''}));
+  await page.route('**/api/public/download?**',route=>route.fulfill({
+    contentType:'application/json',body:JSON.stringify({platform:'TikTok',title:'Fixture',items:[{file:'/api/public/file?fixture=1'}]})
+  }));
+  try{
+    await page.goto('/',{waitUntil:'commit'});
+    await page.locator('#videoUrl').fill('https://vt.tiktok.com/example/');
+    await page.locator('#process').click();
+    await expect(page.locator('#status')).toHaveText('Video ready.');
+    await expect(page.getByRole('button',{name:'Download',exact:true})).toBeVisible();
+  }finally{
+    release();
+  }
+});
