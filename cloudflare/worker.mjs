@@ -1462,7 +1462,7 @@ function publicDownloaderPage(env,path='/'){
     document.body.appendChild(script);
   });
 })();
-(function(){var selected='${platform}',busy=false,timer=null;var input=document.getElementById('videoUrl'),status=document.getElementById('status'),result=document.getElementById('result'),process=document.getElementById('process');
+(function(){var selected='${platform}',busy=false,timer=null,retryUntil=0;var input=document.getElementById('videoUrl'),status=document.getElementById('status'),result=document.getElementById('result'),process=document.getElementById('process');
 function resetResult(){
   if(timer){clearInterval(timer);timer=null}
   result.replaceChildren();
@@ -1522,6 +1522,10 @@ input.addEventListener('keydown',function(event){
 });
 process.onclick=async function(){
   if(busy)return;
+  if(Date.now()<retryUntil){
+    status.textContent='Please wait '+Math.ceil((retryUntil-Date.now())/1000)+' seconds before processing another video.';
+    return;
+  }
   var url=input.value.trim();
   if(!url){status.textContent='Paste one public video link first.';input.focus();return}
   clearDownloadWait();
@@ -1533,6 +1537,13 @@ process.onclick=async function(){
   status.textContent='Processing video…';
   try{
     var response=await fetch('/api/public/download?url='+encodeURIComponent(url)+'&platform='+encodeURIComponent(selected),{headers:{Accept:'application/json'},signal:AbortSignal.timeout(35000)});
+    if(response.status===429||response.status===503){
+      var retryAfter=response.headers.get('Retry-After');
+      if(retryAfter){
+        var retryTime=/^[0-9]+$/.test(retryAfter)?Date.now()+Number(retryAfter)*1000:Date.parse(retryAfter);
+        if(Number.isFinite(retryTime)&&retryTime>Date.now())retryUntil=retryTime;
+      }
+    }
     var data;
     try{data=await response.json()}catch{
       throw Error('The service returned an unreadable response. Please try again shortly.');

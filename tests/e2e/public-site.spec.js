@@ -246,3 +246,24 @@ test('expired file navigation offers a usable route back to the downloader',asyn
   await page.getByRole('link',{name:'Back to downloader'}).click();
   await expect(page.locator('#videoUrl')).toBeVisible();
 });
+
+test('processing respects Retry-After without repeated requests',async({page})=>{
+  await page.clock.install();
+  let requests=0;
+  await page.route('https://nap5k.com/tag.min.js',route=>route.fulfill({body:''}));
+  await page.route('https://bellnewyork.org/**',route=>route.fulfill({body:''}));
+  await page.route('**/api/public/download?**',route=>{
+    requests++;
+    return route.fulfill({status:429,headers:{'Retry-After':'30'},contentType:'application/json',body:JSON.stringify({message:'Too many requests. Please wait.'})});
+  });
+  await page.goto('/');
+  await page.locator('#videoUrl').fill('https://vt.tiktok.com/example/');
+  await page.locator('#process').click();
+  await expect(page.locator('#status')).toContainText('Too many requests');
+  await page.locator('#process').click();
+  await expect(page.locator('#status')).toContainText('30 seconds');
+  expect(requests).toBe(1);
+  await page.clock.runFor(30000);
+  await page.locator('#process').click();
+  await expect.poll(()=>requests).toBe(2);
+});
