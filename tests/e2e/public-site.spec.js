@@ -144,3 +144,21 @@ test('cancel countdown preserves the result and permits a later download',async(
   await expect.poll(()=>transfers).toBe(1);
   expect(previews).toBe(1);
 });
+
+test('expired results stop before transfer and explain how to refresh',async({page})=>{
+  await page.clock.install();
+  let transfers=0;
+  await page.route('**/api/public/file?**',route=>{transfers++;return route.fulfill({status:204})});
+  await page.route('**/api/public/download?**',route=>route.fulfill({
+    contentType:'application/json',
+    body:JSON.stringify({platform:'TikTok',items:[{file:'/api/public/file?e=1'}]})
+  }));
+  await page.goto('/');
+  await page.locator('#videoUrl').fill('https://vt.tiktok.com/example/');
+  await page.locator('#process').click();
+  await page.getByRole('button',{name:'Download',exact:true}).click();
+  await expect(page.locator('#status')).toContainText('Select Process video to get a new link');
+  await expect(page.locator('#process')).toBeFocused();
+  await page.clock.runFor(11000);
+  expect(transfers).toBe(0);
+});

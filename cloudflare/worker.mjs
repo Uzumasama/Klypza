@@ -1472,6 +1472,17 @@ result.addEventListener('click',function(event){
   }
   var button=event.target.closest('button.download');
   if(!button||timer)return;
+  function linkExpired(){
+    var expires=Number(new URL(button.dataset.file,window.location.origin).searchParams.get('e'));
+    return expires>0&&Date.now()+1000>=expires;
+  }
+  function showExpired(){
+    clearDownloadWait();
+    result.replaceChildren();
+    status.textContent='This download link has expired. Select Process video to get a new link.';
+    process.focus();
+  }
+  if(linkExpired()){showExpired();return}
   result.querySelectorAll('button').forEach(function(control){control.disabled=true});
   var cancel=document.createElement('button');
   cancel.type='button';
@@ -1481,6 +1492,7 @@ result.addEventListener('click',function(event){
   cancel.focus();
   var deadline=Date.now()+10000;
   function tick(){
+    if(linkExpired()){showExpired();return}
     var remaining=Math.ceil((deadline-Date.now())/1000);
     if(remaining>0){status.textContent='Download starts in '+remaining+' seconds.';return}
     clearDownloadWait();
@@ -1514,7 +1526,7 @@ process.onclick=async function(){
     var items=Array.isArray(data.items)?data.items.filter(function(item){
       return typeof item.file==='string'&&item.file.startsWith('/api/public/file?');
     }):[];
-    if(!items.length)throw Error('No downloadable video was found.');
+    if(!items.length)throw Error('No downloadable video was found. Check that the link opens a public video, then try again.');
     var title=document.createElement('h3');
     title.textContent=data.title||'Video';
     result.append(title);
