@@ -162,3 +162,24 @@ test('unknown public pages return a real 404 with recovery links while APIs rema
   assert.equal(api.status,404);
   assert.equal((await api.json()).error,'not_found');
 });
+
+test('incomplete public video links and unusual ports never reach SaveAPI',async t=>{
+  const fetch=t.mock.method(globalThis,'fetch',async()=>{throw new Error('Unexpected provider call')});
+  for(const [platform,url] of [
+    ['TikTok','https://vt.tiktok.com/'],
+    ['TikTok','https://vm.tiktok.com/'],
+    ['Instagram','https://www.instagram.com/reel/'],
+    ['Instagram','https://www.instagram.com/reels/'],
+    ['Facebook','https://www.facebook.com/reel/'],
+    ['Facebook','https://www.facebook.com/share/r/'],
+    ['Facebook','https://fb.watch/'],
+    ['Pinterest','https://pin.it/']
+  ]){
+    const response=await get('/api/public/download?platform='+platform+'&url='+encodeURIComponent(url));
+    assert.equal(response.status,422,url);
+    assert.equal((await response.json()).error,'incomplete_video_url');
+  }
+  const response=await get('/api/public/download?platform=TikTok&url='+encodeURIComponent('https://www.tiktok.com:8443/@name/video/123'));
+  assert.equal(response.status,400);
+  assert.equal(fetch.mock.callCount(),0);
+});
