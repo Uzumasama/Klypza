@@ -1729,7 +1729,8 @@ async function handlePublicDownload(url,env,request){
   const shortHost=['vt.tiktok.com','vm.tiktok.com','fb.watch','pin.it'].includes(parsed.hostname);
   const missingVideoId=(shortHost&&!path)||/^\/(reel|reels|share\/r)$/i.test(path);
   if(missingVideoId)return json({error:'incomplete_video_url',message:'This video link is incomplete. Copy the full link from the public video and try again.'},422);
-  if(!isSupportedVideoUrl(platform,parsed)||isProfileLink(platform,parsed))return json({error:'unsupported_video_url',message:'Paste a direct supported public video post URL, not a profile page.'},422);
+  const instagramShare=platform==='Instagram'&&/^\/share\/[A-Za-z0-9_-]+\/?$/.test(parsed.pathname);
+  if((!isSupportedVideoUrl(platform,parsed)&&!instagramShare)||isProfileLink(platform,parsed))return json({error:'unsupported_video_url',message:'Paste a direct supported public video post URL, not a profile page.'},422);
   const chosen=String(url.searchParams.get('platform')||'');if(chosen!==platform||url.searchParams.getAll('platform').length!==1)return json({error:'platform_mismatch',message:'The selected platform does not match this link.'},400);
   let limited;try{limited=await publicRateLimit(request,env)}catch{return json({error:'temporary_error',message:'The service is temporarily unavailable. Please try again.'},503)}
   if(!limited.ok)return json({error:'rate_limited',message:'Too many requests. Please wait a few minutes and try again.'},429,{'Retry-After':String(limited.retryAfter)});

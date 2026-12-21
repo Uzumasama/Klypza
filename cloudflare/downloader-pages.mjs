@@ -11,9 +11,9 @@ const pages = [
     path: '/instagram-reels-downloader', platform: 'Instagram',
     title: 'Instagram Reels Downloader',
     description: 'Instagram Reels downloader for supported public Reels. Paste a direct Reel link, preview available video options and save from your browser without installing an app.',
-    copy: 'Open a public Reel, choose Share and Copy link, then paste its direct instagram.com/reel/ URL above. Select Process video, review the result, and select Download to start the countdown.',
+    copy: 'Open a public Reel, choose Share and Copy link, then paste its direct instagram.com/reel/ URL or complete instagram.com/share/ link above. Select Process video, review the result, and select Download to start the countdown.',
     limits: 'Use a public Reel. Profile pages, Stories, photos and carousel posts are outside this tool’s Reel workflow.',
-    help: 'A link to a profile or a /p/ post is different from a Reel link. Open the Reel itself and copy its /reel/ URL. Private or unavailable Reels cannot be processed.',
+    help: 'A complete instagram.com/share/ link can also be checked for public video. If the provider cannot read it, open the Reel and copy its direct /reel/ URL. Profile links and private or unavailable content cannot be processed.',
   },
   {
     path: '/facebook-reels-downloader', platform: 'Facebook',

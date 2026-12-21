@@ -183,3 +183,20 @@ test('incomplete public video links and unusual ports never reach SaveAPI',async
   assert.equal(response.status,400);
   assert.equal(fetch.mock.callCount(),0);
 });
+
+test('complete Instagram share links reach the provider and return one video',async t=>{
+  const {DatabaseSync}=await import('node:sqlite');
+  const {sqliteBinding}=await import('../fixtures/sqlite-binding.mjs');
+  const db=new DatabaseSync(':memory:');
+  t.after(()=>db.close());
+  const source='https://www.instagram.com/share/BpPggcI8dP';
+  const upstream=t.mock.method(globalThis,'fetch',async url=>{
+    assert.equal(new URL(url).searchParams.get('url'),source);
+    return Response.json({success:true,data:{title:'Fixture',video_url:'https://media.example.test/video.mp4'}});
+  });
+  const request=new Request('https://klypza.web.id/api/public/download?platform=Instagram&url='+encodeURIComponent(source),{headers:{'CF-Connecting-IP':'203.0.113.49'}});
+  const response=await worker.fetch(request,{SAVEAPI_KEY:'share-fixture',KLYPZA_DB:sqliteBinding(db)});
+  assert.equal(response.status,200);
+  assert.equal((await response.json()).items.length,1);
+  assert.equal(upstream.mock.callCount(),1);
+});
