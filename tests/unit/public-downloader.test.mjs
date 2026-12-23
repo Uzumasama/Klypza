@@ -49,11 +49,12 @@ test('parallel and cached previews reuse one SaveAPI request while preserving qu
   const { sqliteBinding }=await import('../fixtures/sqlite-binding.mjs');
   const db=new DatabaseSync(':memory:');
   t.after(()=>db.close());
+  let mediaResponse=()=>new Response(new Uint8Array([1,2,3]),{headers:{'content-type':'video/mp4','content-length':'3'}});
   const provider=t.mock.method(globalThis,'fetch',async url=>{
     const target=String(url);
     if(target.includes('/youtube/info')) return Response.json({success:true,data:{title:'Fixture',formats:[{quality:'720p'},{quality:'360p'}]}});
     if(target.includes('/youtube/create')) return Response.json({success:true,data:{url:'https://media.example.test/fixture.mp4'}});
-    if(target==='https://media.example.test/fixture.mp4') return new Response(new Uint8Array([1,2,3]),{headers:{'content-type':'video/mp4','content-length':'3'}});
+    if(target==='https://media.example.test/fixture.mp4') return mediaResponse();
     throw new Error('Unexpected fetch '+target);
   });
   const localEnv={SAVEAPI_KEY:'test-only-key',KLYPZA_DB:sqliteBinding(db)};
@@ -74,6 +75,19 @@ test('parallel and cached previews reuse one SaveAPI request while preserving qu
   assert.match(file.headers.get('content-disposition'),/attachment/);
   assert.deepEqual([...new Uint8Array(await file.arrayBuffer())],[1,2,3]);
   assert.equal(provider.mock.callCount(),3);
+  for(const [body,status,headers] of [
+    ['<html>Source unavailable</html>',200,{'content-type':'text/html; charset=utf-8'}],
+    ['{}',200,{'content-type':'application/problem+json'}],
+    [new Uint8Array([1,2]),206,{'content-type':'video/mp4'}],
+    [null,200,{'content-length':'0'}]
+  ]){
+    mediaResponse=()=>new Response(body,{status,headers});
+    const failure=await worker.fetch(new Request('https://klypza.web.id'+first.items[0].file,{headers:{'CF-Connecting-IP':'203.0.113.20'}}),localEnv,ctx);
+    assert.equal(failure.status,502);
+    assert.equal(failure.headers.get('content-disposition'),null);
+    assert.equal((await failure.json()).error,'invalid_video_file');
+  }
+
 });
 
 

@@ -1820,8 +1820,30 @@ async function handlePublicFile(url,env,request,ctx){
     if(detectPlatform(src.hostname)==='YouTube'){if(!/^(144|240|360|480|720|1080)p$/i.test(quality))return json({error:'invalid_quality'},400);const createUrl=new URL('https://api.saveapi.org/v1/youtube/create');createUrl.searchParams.set('url',src.href);createUrl.searchParams.set('quality',quality);const cr=await fetch(createUrl,{headers:{authorization:`Bearer ${env.SAVEAPI_KEY}`,accept:'application/json'},signal:AbortSignal.timeout(60000)});let made;try{made=await cr.json()}catch{return json({error:'bad_response'},502)}if(!cr.ok||made?.success===false)return publicSaveApiError(made,cr.status,cr.headers.get('Retry-After'));const root=made.data&&typeof made.data==='object'?made.data:made,stream=root.url||root.download_url||root.downloadUrl;if(typeof stream!=='string')return json({error:'bad_response'},502);up=await fetchSafeMedia(stream)}
     else up=await fetchSafeMedia(src.href);
   }catch{return json({error:'upstream_error',message:'Could not retrieve the video file.'},502)}
-  if(!up.ok||!up.body)return mediaUpstreamError(up.status);const size=Number(up.headers.get('content-length')||0);if(size>Number(env.MAX_PROXY_BYTES||19500000)){try{await up.body.cancel()}catch{}return json({error:'file_too_large',message:"This file exceeds Klypza's secure transfer limit."},413)}
-  const headers=new Headers();headers.set('content-type',up.headers.get('content-type')||'application/octet-stream');const len=up.headers.get('content-length');if(len)headers.set('content-length',len);headers.set('content-disposition',`attachment; filename="${name}"`);headers.set('cache-control','no-store');headers.set('x-content-type-options','nosniff');const limit=Number(env.MAX_PROXY_BYTES||19500000),reader=up.body.getReader();let transferred=0;
+  const contentType=up.headers.get('content-type')||'application/octet-stream';
+  const mediaType=contentType.split(';')[0].trim().toLowerCase();
+  const nonVideo=/^(text|image|audio)\//.test(mediaType)||
+    /^application\/(?:json|xml|[a-z0-9.+-]+\+(?:json|xml))$/.test(mediaType);
+  const length=up.headers.get('content-length');
+  const limit=Number(env.MAX_PROXY_BYTES||19500000);
+  if(up.status!==200||!up.body||nonVideo||(length!==null&&Number(length)===0)){
+    try{await up.body?.cancel()}catch{}
+    if(!up.ok)return mediaUpstreamError(up.status);
+    return json({error:'invalid_video_file',message:'The video host did not return a complete video file. Try another quality or process the video again.'},502);
+  }
+  if(Number(length)>limit){
+    try{await up.body.cancel()}catch{}
+    return json({error:'file_too_large',message:"This file exceeds Klypza's secure transfer limit."},413);
+  }
+  const headers=new Headers({
+    'content-type':contentType,
+    'content-disposition':`attachment; filename="${name}"`,
+    'cache-control':'no-store',
+    'x-content-type-options':'nosniff'
+  });
+  if(length)headers.set('content-length',length);
+  const reader=up.body.getReader();
+  let transferred=0;
   const body=new ReadableStream({async pull(controller){try{const {done,value}=await reader.read();if(done){controller.close();ctx?.waitUntil(recordPublicDownload(env,['TikTok','Instagram','Facebook','YouTube','Pinterest'].find(platform=>name.startsWith(platform+'_'))||'unknown'));return}transferred+=value.byteLength;if(transferred>limit){await reader.cancel();controller.error(new Error('Transfer limit exceeded'));return}controller.enqueue(value)}catch(error){controller.error(error)}},cancel(reason){return reader.cancel(reason)}});
   return new Response(body,{status:200,headers});
 }
