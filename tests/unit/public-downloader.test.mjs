@@ -70,7 +70,7 @@ test('parallel and cached previews reuse one SaveAPI request while preserving qu
   const fragmentRequest=new Request('https://klypza.web.id'+path+encodeURIComponent('#another-fragment'),{headers:{'CF-Connecting-IP':'203.0.113.20'}});
   assert.equal((await worker.fetch(fragmentRequest,localEnv,ctx)).status,200);
   assert.equal(provider.mock.callCount(),1);
-  const file=await worker.fetch(new Request('https://klypza.web.id'+first.items[0].file,{headers:{'CF-Connecting-IP':'203.0.113.20'}}),localEnv,ctx);
+  const file=await worker.fetch(new Request('https://klypza.web.id'+first.items[0].file,{headers:{'CF-Connecting-IP':'203.0.113.20'}}),localEnv);
   assert.equal(file.status,200);
   assert.match(file.headers.get('content-disposition'),/attachment/);
   assert.deepEqual([...new Uint8Array(await file.arrayBuffer())],[1,2,3]);
