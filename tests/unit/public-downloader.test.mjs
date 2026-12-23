@@ -87,6 +87,31 @@ test('parallel and cached previews reuse one SaveAPI request while preserving qu
     assert.equal(failure.headers.get('content-disposition'),null);
     assert.equal((await failure.json()).error,'invalid_video_file');
   }
+  const stats=[];
+  const fileContext={waitUntil(promise){stats.push(promise)}};
+  const download=()=>worker.fetch(new Request('https://klypza.web.id'+first.items[0].file,{
+    headers:{'CF-Connecting-IP':'203.0.113.20'}
+  }),localEnv,fileContext);
+
+  for(const [bytes,length] of [
+    [[1,2], '3'],
+    [[1,2,3,4], '3'],
+    [[], null]
+  ]){
+    const headers={'content-type':'video/mp4'};
+    if(length!==null)headers['content-length']=length;
+    mediaResponse=()=>new Response(new Uint8Array(bytes),{headers});
+    const incomplete=await download();
+    await assert.rejects(incomplete.arrayBuffer());
+  }
+  assert.equal(stats.length,0);
+
+  mediaResponse=()=>new Response(new Uint8Array([1,2,3]),{headers:{'content-type':'video/mp4','content-length':'3'}});
+  assert.equal((await (await download()).arrayBuffer()).byteLength,3);
+  await Promise.all(stats);
+  assert.equal(stats.length,1);
+  assert.equal(db.prepare("SELECT successful_downloads FROM public_daily_stats WHERE platform='YouTube'").get().successful_downloads,1);
+
 
 });
 
