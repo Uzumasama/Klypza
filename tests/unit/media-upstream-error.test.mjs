@@ -8,7 +8,7 @@ test('upstream TLS failures suggest another quality after the reservation is can
     assert.equal(response.status, 502);
     assert.deepEqual(await response.json(), {
       error: 'upstream_tls_error',
-      message: 'The video host could not establish a secure connection. Try another quality or try again later. No quota was deducted.',
+      message: 'The video host could not establish a secure connection. Try another quality or try again later.',
     });
   }
 });

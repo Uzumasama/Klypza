@@ -35,6 +35,12 @@ test('public information describes the current service and advertising',async()=
   assert.match(await (await get('/privacy-policy')).text(),/Monetag advertising scripts/);
 });
 
+test('retired Paddle webhook cannot process billing events',async()=>{
+  const response=await worker.fetch(new Request('https://klypza.web.id/api/paddle/webhook',{method:'POST',body:'{}'}),env,ctx);
+  assert.equal(response.status,410);
+  assert.equal((await response.json()).error,'gone');
+});
+
 test('invalid public inputs stop before SaveAPI',async()=>{
   for(const [query,status] of [
     ['',400],
