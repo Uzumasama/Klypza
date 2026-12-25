@@ -28,11 +28,13 @@ test('homepage and public pages have no account journey',async()=>{
 });
 
 test('public information describes the current service and advertising',async()=>{
-  for(const path of ['/about','/contact','/privacy-policy','/terms','/faq','/how-it-works','/supported-platforms']){
+  for(const path of ['/about','/contact','/privacy-policy','/terms','/faq','/how-it-works','/supported-platforms','/site-policies','/copyright','/takedown']){
     const html=await (await get(path)).text();
-    assert.doesNotMatch(html,/7-day trial|downloads per day|batch limit|Weekly is \$|Paddle checkout|Adsterra/i,path);
+    assert.doesNotMatch(html,/7-day trial|downloads per day|batch limit|Weekly is \$|Paddle checkout/i,path);
   }
-  assert.match(await (await get('/privacy-policy')).text(),/Monetag advertising scripts/);
+  const privacy=await (await get('/privacy-policy')).text();
+  assert.match(privacy,/Monetag and Adsterra/);
+  assert.match(privacy,/https:\/\/adsterra\.com\/privacy-policy\//);
 });
 
 test('retired Paddle webhook cannot process billing events',async()=>{
