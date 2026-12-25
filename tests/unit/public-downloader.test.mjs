@@ -16,11 +16,23 @@ test('homepage and public pages have no account journey',async()=>{
   const withAnalytics=await worker.fetch(new Request('https://klypza.web.id/'),{...env,CF_WEB_ANALYTICS_TOKEN:'a'.repeat(32)},ctx);
   assert.match(await withAnalytics.text(),/static\.cloudflareinsights\.com\/beacon\.min\.js/);
   for(const path of ['/about','/how-it-works','/faq','/supported-platforms','/privacy-policy','/terms','/copyright','/contact','/takedown']) assert.equal((await get(path)).status,200,path);
-  for(const path of ['/login','/register','/dashboard']) assert.equal((await get(path)).status,302,path);
+  for(const path of ['/login','/register','/dashboard','/reset-password']) {
+    const retired=await get(path);
+    assert.equal(retired.status,301,path);
+    assert.equal(retired.headers.get('location'),'/',path);
+  }
   const retiredPlans=await get('/plans');
   assert.equal(retiredPlans.status,301);
   assert.equal(retiredPlans.headers.get('location'),'/');
   assert.doesNotMatch(await (await get('/sitemap.xml')).text(),/\/plans/);
+});
+
+test('public information describes the current service and advertising',async()=>{
+  for(const path of ['/about','/contact','/privacy-policy','/terms','/faq','/how-it-works','/supported-platforms']){
+    const html=await (await get(path)).text();
+    assert.doesNotMatch(html,/7-day trial|downloads per day|batch limit|Weekly is \$|Paddle checkout|Adsterra/i,path);
+  }
+  assert.match(await (await get('/privacy-policy')).text(),/Monetag advertising scripts/);
 });
 
 test('invalid public inputs stop before SaveAPI',async()=>{

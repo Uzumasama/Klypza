@@ -9,9 +9,9 @@ test('public site, metadata and retired account routes', async ({ page, request 
     await expect(page.locator('h1')).toBeVisible();
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href','https://klypza.web.id'+path);
   }
-  for (const path of ['/login','/register','/dashboard','/plans']) {
+  for (const path of ['/login','/register','/dashboard','/reset-password','/plans']) {
     const response=await request.get(path,{maxRedirects:0});
-    expect(response.status(),path).toBe(302);
+    expect(response.status(),path).toBe(301);
     expect(response.headers().location).toBe('/');
   }
   const sitemap=await (await request.get('/sitemap.xml')).text();
