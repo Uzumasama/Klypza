@@ -16,7 +16,10 @@ test('homepage and public pages have no account journey',async()=>{
   const withAnalytics=await worker.fetch(new Request('https://klypza.web.id/'),{...env,CF_WEB_ANALYTICS_TOKEN:'a'.repeat(32)},ctx);
   assert.match(await withAnalytics.text(),/static\.cloudflareinsights\.com\/beacon\.min\.js/);
   for(const path of ['/about','/how-it-works','/faq','/supported-platforms','/privacy-policy','/terms','/copyright','/contact','/takedown']) assert.equal((await get(path)).status,200,path);
-  for(const path of ['/login','/register','/dashboard','/plans']) assert.equal((await get(path)).status,302,path);
+  for(const path of ['/login','/register','/dashboard']) assert.equal((await get(path)).status,302,path);
+  const retiredPlans=await get('/plans');
+  assert.equal(retiredPlans.status,301);
+  assert.equal(retiredPlans.headers.get('location'),'/');
   assert.doesNotMatch(await (await get('/sitemap.xml')).text(),/\/plans/);
 });
 

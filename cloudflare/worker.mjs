@@ -1893,7 +1893,8 @@ export default {
 
     if (url.pathname === '/index.html' && (request.method === 'GET' || request.method === 'HEAD')) return new Response(null,{status:301,headers:securityHeaders({'location':new URL('/',url).toString(),'cache-control':'public,max-age=3600'})});
     if ((url.pathname === '/' || Object.hasOwn(downloaderPages,url.pathname)) && (request.method === 'GET' || request.method === 'HEAD')) { if(request.method==='GET')ctx?.waitUntil(recordPublicVisit(request,env)); return new Response(publicDownloaderPage(env,url.pathname),{headers:securityHeaders({'content-type':'text/html; charset=utf-8','cache-control':'no-cache'})}); }
-    if (['/login','/register','/dashboard','/plans','/reset-password'].includes(url.pathname)) return new Response(null,{status:302,headers:securityHeaders({location:'/', 'cache-control':'no-store'})});
+    if (url.pathname === '/plans') return new Response(null,{status:301,headers:securityHeaders({location:'/', 'cache-control':'no-store'})});
+    if (['/login','/register','/dashboard','/reset-password'].includes(url.pathname)) return new Response(null,{status:302,headers:securityHeaders({location:'/', 'cache-control':'no-store'})});
     if (url.pathname === '/hero-wordmark-v2.svg') return new Response(`<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="620" height="124" viewBox="0 0 620 124" role="img" aria-labelledby="title desc">
 <title id="title">Klypza</title><desc id="desc">Original Klypza download emblem followed by the white wordmark with a blue violet accent on the K</desc>
