@@ -275,3 +275,17 @@ test('missing public page returns 404 and links back to the downloader',async({p
   await page.getByRole('link',{name:'Open video downloader'}).click();
   await expect(page.locator('#videoUrl')).toBeVisible();
 });
+
+test('keyboard users can skip straight to the video downloader', async ({ page }) => {
+  await page.route('https://nap5k.com/**', route => route.fulfill({ body: '' }));
+  await page.route('https://bellnewyork.org/**', route => route.fulfill({ body: '' }));
+  for (const path of ['/', '/instagram-reels-downloader']) {
+    await page.goto(path);
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('link', { name: 'Skip to video downloader' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('region', { name: 'Video downloader' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(page.locator('.platform').first()).toBeFocused();
+  }
+});

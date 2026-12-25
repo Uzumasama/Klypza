@@ -44,3 +44,16 @@ button.download:disabled{cursor:wait}
 .banner-ad-frame{width:300px;height:250px;max-width:100%;overflow:hidden}
 
 @media(max-width:360px){.wrap{padding-left:10px;padding-right:10px}}
+
+.skip-link {
+  position: absolute;
+  z-index: 10;
+  inset: 12px auto auto 12px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: white;
+  color: var(--navy);
+  transform: translateY(calc(-100% - 24px));
+}
+.skip-link:focus { transform: none; }
+#downloader:focus-visible { outline: 3px solid var(--violet); }
