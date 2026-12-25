@@ -44,3 +44,52 @@ button.download:disabled{cursor:wait}
 .banner-ad-frame{width:300px;height:250px;max-width:100%;overflow:hidden}
 
 @media(max-width:360px){.wrap{padding-left:10px;padding-right:10px}}
+
+/* Public downloader and policy navigation */
+.downloader-hero {
+  padding: clamp(36px, 7vw, 76px) 20px clamp(74px, 10vw, 112px);
+  background:
+    radial-gradient(ellipse at 16% 0%, #194db9 0%, transparent 54%),
+    radial-gradient(ellipse at 100% 100%, #6528cb 0%, transparent 49%),
+    #101b3b;
+}
+.downloader-hero h1 { max-width: 760px; }
+.downloader-hero p { max-width: 600px; font-size: clamp(1rem, 2vw, 1.15rem); }
+.downloader-layout { max-width: 940px; }
+.downloader-layout .tool { border-radius: 24px; }
+.downloader-layout .platforms { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.downloader-layout .platform { padding-inline: 4px; font-size: .9rem; }
+.downloader-layout .platform.active { box-shadow: inset 0 0 0 1px var(--blue); }
+.downloader-layout input:focus { border-color: var(--blue); }
+.downloader-layout .result h3 { overflow-wrap: anywhere; }
+.downloader-layout .info { padding: clamp(18px, 4vw, 30px); }
+.downloader-layout .tool-links a {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  text-decoration: none;
+  background: #f5f7ff;
+}
+.downloader-layout .tool-links a:hover { background: #edf4ff; text-decoration: underline; }
+.site-footer {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 24px;
+  margin-top: 30px;
+  padding: 24px;
+  border-radius: 18px;
+  background: var(--navy);
+  color: #e3eafc;
+}
+.site-footer p { margin: 4px 0 0; font-size: .9rem; }
+.site-footer a { color: white; text-underline-offset: 4px; }
+.site-footer a:focus-visible { outline-color: #bed1ff; }
+.site-footer .footer-brand { font-size: 1.25rem; font-weight: 850; text-decoration: none; }
+.site-footer nav { display: flex; flex-wrap: wrap; gap: 6px 18px; align-content: center; }
+.site-footer nav a { display: inline-flex; align-items: center; min-height: 44px; font-size: .9rem; }
+
+@media (max-width: 650px) {
+  .downloader-layout .platforms { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .downloader-layout .platform:last-child { grid-column: 1 / -1; }
+  .site-footer { grid-template-columns: 1fr; gap: 12px; padding: 20px; }
+}

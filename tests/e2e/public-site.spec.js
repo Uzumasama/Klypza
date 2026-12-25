@@ -275,3 +275,16 @@ test('missing public page returns 404 and links back to the downloader',async({p
   await page.getByRole('link',{name:'Open video downloader'}).click();
   await expect(page.locator('#videoUrl')).toBeVisible();
 });
+
+test('site policies are easy to reach and explain both advertising providers', async ({page, request}) => {
+  await page.route('https://nap5k.com/**', route => route.fulfill({body:''}));
+  await page.route('https://bellnewyork.org/**', route => route.fulfill({body:''}));
+  await page.goto('/');
+  await page.getByRole('navigation', {name:'Site policies'}).getByRole('link', {name:'Site Policies'}).click();
+  await expect(page.getByRole('heading', {name:'Site Policies', exact:true})).toBeVisible();
+  await page.getByRole('link', {name:'Read the Privacy Policy'}).click();
+  await expect(page.getByRole('link', {name:'Monetag Privacy Policy'})).toBeVisible();
+  await expect(page.getByRole('link', {name:'Adsterra Privacy Policy'})).toBeVisible();
+  const sitemap=await (await request.get('/sitemap.xml')).text();
+  expect(sitemap).toContain('<loc>https://klypza.web.id/site-policies</loc>');
+});
