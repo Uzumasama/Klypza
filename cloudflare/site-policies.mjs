@@ -2,6 +2,7 @@ const email = 'klypza.contact@gmail.com';
 
 export const sitePolicies = {
   'site-policies': {
+    policyNavigation: true,
     title: 'Site Policies',
     description: 'Find the rules for using Klypza, privacy information, and ways to report a problem.',
     heading: 'Site Policies',
@@ -15,6 +16,7 @@ export const sitePolicies = {
     ],
   },
   terms: {
+    policyNavigation: true,
     title: 'Terms of Use',
     description: 'The rules and service limits for using the Klypza public video downloader.',
     heading: 'Terms of Use',
@@ -28,13 +30,14 @@ export const sitePolicies = {
     ],
   },
   'privacy-policy': {
+    policyNavigation: true,
     title: 'Privacy Policy',
     description: 'How Klypza and its providers handle video links, abuse prevention, analytics and advertising.',
     heading: 'Privacy Policy',
     intro: 'Klypza works without an account. This policy describes the information used to operate the public downloader and respond to requests.',
     sections: [
       {heading: 'Video processing', text: 'When you process a link, Klypza sends the submitted public video URL to SaveAPI. When you download, Klypza retrieves and streams the file. Klypza does not permanently store the video file. Do not submit links that contain private information or access tokens.'},
-      {heading: 'Security and usage statistics', text: 'Klypza uses keyed hashes of IP addresses to limit abuse and estimate daily unique visitors. Raw IP addresses are not stored in those tables. Scheduled cleanup removes old records from these tables. Daily aggregate statistics record site and downloader activity by platform.'},
+      {heading: 'Security and usage statistics', text: 'Klypza uses keyed hashes of IP addresses to limit abuse and estimate daily unique visitors. Raw IP addresses are not stored in those tables. Scheduled cleanup removes rate-limit records more than 24 hours old and visitor records dated before the previous two UTC calendar days. Daily aggregate statistics record site and downloader activity by platform.'},
       {heading: 'Delivery and analytics', text: 'Cloudflare delivers the site and provides Web Analytics for page views, referrers and performance. Cloudflare may process technical request information under its own policies.'},
       {heading: 'Advertising and browser settings', text: 'Downloader pages automatically load advertising from Monetag and Adsterra. These providers and their partners may use IP addresses, device information, browsing activity, cookies or similar identifiers for advertising and measurement. Browser or device privacy settings can affect how advertising data is handled.'},
       {heading: 'Advertising provider policies', text: 'See the providers’ policies for information about their handling of data.', link: ['https://monetag.com/privacy/', 'Monetag Privacy Policy'], secondaryLink: ['https://adsterra.com/privacy-policy/', 'Adsterra Privacy Policy']},
@@ -42,6 +45,7 @@ export const sitePolicies = {
     ],
   },
   takedown: {
+    policyNavigation: true,
     title: 'Report Content or Takedown',
     description: 'How to report a copyright, privacy or safety concern involving Klypza.',
     heading: 'Report Content or Takedown',
