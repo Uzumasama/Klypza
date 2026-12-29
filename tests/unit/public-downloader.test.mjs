@@ -37,6 +37,15 @@ test('public information describes the current service and advertising',async()=
   assert.match(privacy,/https:\/\/adsterra\.com\/privacy-policy\//);
 });
 
+test('indexed help pages link to every platform and the download guide',async()=>{
+  const platforms=await (await get('/supported-platforms')).text();
+  for(const path of ['/pinterest-video-downloader','/instagram-reels-downloader','/facebook-reels-downloader','/tiktok-video-downloader','/youtube-shorts-downloader']){
+    assert.match(platforms,new RegExp('href="'+path+'"'),path);
+  }
+  const how=await (await get('/how-it-works')).text();
+  assert.match(how,/href="\/free-video-download-guide"/);
+});
+
 test('retired Paddle webhook cannot process billing events',async()=>{
   const response=await worker.fetch(new Request('https://klypza.web.id/api/paddle/webhook',{method:'POST',body:'{}'}),env,ctx);
   assert.equal(response.status,410);
