@@ -365,7 +365,6 @@ async function publicRateLimit(request,env){
 
 async function handlePublicDownload(url,env,request){
   if(request.method!=='GET')return json({error:'method_not_allowed'},405,{'allow':'GET'});
-  if(!env.SAVEAPI_KEY)return json({error:'not_configured',message:'The video service is temporarily unavailable.'},503);
   const target=String(url.searchParams.get('url')||'').trim();let parsed;
   try{parsed=new URL(target);if(parsed.protocol!=='https:'||parsed.username||parsed.password||parsed.port||/\s/.test(target)||target.length>2000||url.searchParams.getAll('url').length!==1)throw new Error('bad')}catch{return json({error:'bad_url',message:'Paste one complete public video URL beginning with https://'},400)}
   const platform=detectPlatform(parsed.hostname);if(!platform)return json({error:'unsupported',message:'Unsupported platform. Use TikTok, Instagram, Facebook, YouTube or Pinterest.'},400);
@@ -379,6 +378,7 @@ async function handlePublicDownload(url,env,request){
   const instagramShare=platform==='Instagram'&&/^\/share\/[A-Za-z0-9_-]+\/?$/.test(parsed.pathname);
   if((!isSupportedVideoUrl(platform,parsed)&&!instagramShare)||isProfileLink(platform,parsed))return json({error:'unsupported_video_url',message:'Paste a direct supported public video post URL, not a profile page.'},422);
   const chosen=String(url.searchParams.get('platform')||'');if(chosen!==platform||url.searchParams.getAll('platform').length!==1)return json({error:'platform_mismatch',message:'The selected platform does not match this link.'},400);
+  if(!env.SAVEAPI_KEY)return json({error:'not_configured',message:'The video service is temporarily unavailable.'},503);
   let limited;try{limited=await publicRateLimit(request,env)}catch{return json({error:'temporary_error',message:'The service is temporarily unavailable. Please try again.'},503)}
   if(!limited.ok)return json({error:'rate_limited',message:'Too many requests. Please wait a few minutes and try again.'},429,{'Retry-After':String(limited.retryAfter)});
   // Fragments are never sent upstream and must not bypass metadata reuse.
@@ -455,9 +455,9 @@ async function publicFileResponse(url,env,request,ctx){
 
 async function handlePublicFile(url,env,request,ctx){
   if(request.method!=='GET')return json({error:'method_not_allowed'},405,{allow:'GET'});
-  if(!env.SAVEAPI_KEY)return json({error:'not_configured'},503);
   const target=url.searchParams.get('u')||'',rawName=url.searchParams.get('n')||'video.mp4',name=rawName.replace(/[^\w.\-]+/g,'_').slice(0,120),expires=Number(url.searchParams.get('e')||0),quality=String(url.searchParams.get('q')||''),sig=String(url.searchParams.get('s')||'');
   if(!expires||Date.now()>expires)return json({error:'expired',message:'This download link expired. Process the video again.'},410);
+  if(!env.SAVEAPI_KEY)return json({error:'not_configured'},503);
   const expected=await hmac(env.SAVEAPI_KEY,`${target}\n${rawName}\n${expires}\n${quality}`);if(!safeEqual(sig,expected))return json({error:'forbidden'},403);
   let src;try{src=new URL(target);if(!['https:','http:'].includes(src.protocol)||src.username||src.password||isPrivateHost(src.hostname))throw new Error('bad')}catch{return json({error:'bad_url'},400)}
   let limited;try{limited=await publicRateLimit(request,env)}catch{return json({error:'temporary_error',message:'The service is temporarily unavailable.'},503)}

@@ -76,6 +76,15 @@ test('expired public file link does not fetch media',async()=>{
   assert.equal(response.status,410);
 });
 
+test('invalid and expired requests keep actionable errors when the provider is unconfigured',async()=>{
+  const unconfigured={};
+  const request=path=>worker.fetch(new Request('https://klypza.web.id'+path),unconfigured,ctx);
+  assert.equal((await request('/api/public/download?url=bad&platform=TikTok')).status,400);
+  assert.equal((await request('/api/public/file?e=1')).status,410);
+  const valid='https://www.tiktok.com/@user/video/1234567890123456789';
+  assert.equal((await request('/api/public/download?platform=TikTok&url='+encodeURIComponent(valid))).status,503);
+});
+
 test('parallel and cached previews reuse one SaveAPI request while preserving quality choices',async t=>{
   const { DatabaseSync }=await import('node:sqlite');
   const { sqliteBinding }=await import('../fixtures/sqlite-binding.mjs');
