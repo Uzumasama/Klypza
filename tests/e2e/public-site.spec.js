@@ -22,7 +22,7 @@ test('public site, metadata and retired account routes', async ({ page, request 
 test('platform guidance follows the selected downloader on mobile', async ({ page }) => {
   await page.setViewportSize({width:390,height:844});
   await page.goto('/tiktok-video-downloader');
-  await expect(page.getByRole('heading',{name:'TikTok Video Downloader'})).toBeVisible();
+  await expect(page.getByRole('heading',{level:1,name:'TikTok Video Downloader'})).toBeVisible();
   await expect(page.locator('#acceptedPattern')).toContainText('tiktok.com/@creator/video/');
   await page.getByRole('button',{name:'YouTube Shorts'}).click();
   await expect(page.locator('#selectedPlatform')).toHaveText('YouTube Shorts');
