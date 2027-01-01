@@ -19,6 +19,18 @@ test('public site, metadata and retired account routes', async ({ page, request 
   for(const path of paths)expect(sitemap).toContain('https://klypza.web.id'+path);
 });
 
+test('platform guidance follows the selected downloader on mobile', async ({ page }) => {
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/tiktok-video-downloader');
+  await expect(page.getByRole('heading',{level:1,name:'TikTok Video Downloader'})).toBeVisible();
+  await expect(page.locator('#acceptedPattern')).toContainText('tiktok.com/@creator/video/');
+  await page.getByRole('button',{name:'YouTube Shorts'}).click();
+  await expect(page.locator('#selectedPlatform')).toHaveText('YouTube Shorts');
+  await expect(page.locator('#acceptedPattern')).toContainText('youtube.com/shorts/VIDEO_ID');
+  await expect(page.getByRole('button',{name:'YouTube Shorts'})).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('#videoUrl')).toBeVisible();
+});
+
 test('single link downloader and countdown without repeated processing', async ({ page }) => {
   let calls=0;
   let transfers=0;

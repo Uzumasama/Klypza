@@ -37,6 +37,15 @@ test('public information describes the current service and advertising',async()=
   assert.match(privacy,/https:\/\/adsterra\.com\/privacy-policy\//);
 });
 
+test('indexed help pages link to every platform and the download guide',async()=>{
+  const platforms=await (await get('/supported-platforms')).text();
+  for(const path of ['/pinterest-video-downloader','/instagram-reels-downloader','/facebook-reels-downloader','/tiktok-video-downloader','/youtube-shorts-downloader']){
+    assert.match(platforms,new RegExp('href="'+path+'"'),path);
+  }
+  const how=await (await get('/how-it-works')).text();
+  assert.match(how,/href="\/free-video-download-guide"/);
+});
+
 test('retired Paddle webhook cannot process billing events',async()=>{
   const response=await worker.fetch(new Request('https://klypza.web.id/api/paddle/webhook',{method:'POST',body:'{}'}),env,ctx);
   assert.equal(response.status,410);
@@ -65,6 +74,15 @@ test('YouTube watch and shortened links require a direct Shorts URL',async()=>{
 test('expired public file link does not fetch media',async()=>{
   const response=await get('/api/public/file?e=1');
   assert.equal(response.status,410);
+});
+
+test('invalid and expired requests keep actionable errors when the provider is unconfigured',async()=>{
+  const unconfigured={};
+  const request=path=>worker.fetch(new Request('https://klypza.web.id'+path),unconfigured,ctx);
+  assert.equal((await request('/api/public/download?url=bad&platform=TikTok')).status,400);
+  assert.equal((await request('/api/public/file?e=1')).status,410);
+  const valid='https://www.tiktok.com/@user/video/1234567890123456789';
+  assert.equal((await request('/api/public/download?platform=TikTok&url='+encodeURIComponent(valid))).status,503);
 });
 
 test('parallel and cached previews reuse one SaveAPI request while preserving quality choices',async t=>{
