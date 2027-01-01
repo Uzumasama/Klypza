@@ -93,3 +93,82 @@ button.download:disabled{cursor:wait}
   .downloader-layout .platform:last-child { grid-column: 1 / -1; }
   .site-footer { grid-template-columns: 1fr; gap: 12px; padding: 20px; }
 }
+
+/* Public one-link workspace */
+body { background: #f3f6fc; }
+header { padding: 14px 22px; }
+.nav { max-width: 1180px; }
+.nav nav a { min-height: 44px; display: inline-flex; align-items: center; }
+.nav nav a:hover { color: var(--blue); text-decoration: underline; text-underline-offset: 5px; }
+.downloader-hero { padding: 58px 20px 118px; text-align: left; }
+.hero-content { max-width: 1180px; margin: auto; }
+.downloader-hero h1 { max-width: 780px; margin: 12px 0 14px; }
+.downloader-hero p { margin: 0; max-width: 680px; }
+.section-kicker { display: inline-block; color: #1958cf; font-size: .72rem; font-weight: 850; letter-spacing: .14em; }
+.downloader-hero .section-kicker { color: #91d9ff; }
+.hero-facts { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 25px; }
+.hero-facts span { padding: 7px 12px; border: 1px solid #ffffff52; border-radius: 999px; background: #ffffff12; color: #f2f6ff; font-size: .8rem; font-weight: 650; }
+.downloader-layout { max-width: 1180px; margin-top: -67px; }
+.public-workspace { display: grid; grid-template-columns: minmax(0,1fr) 300px; align-items: start; gap: 20px; }
+.downloader-layout .tool, .workflow-card { border: 1px solid #dce4f3; border-radius: 22px; background: white; box-shadow: 0 24px 60px #14235217; }
+.downloader-layout .tool { padding: clamp(22px,4vw,36px); }
+.tool-heading h2 { margin: 5px 0 3px; font-size: clamp(1.5rem,3vw,1.9rem); }
+.tool-heading p { margin: 0; color: #596780; }
+.downloader-layout .platforms { gap: 8px; margin: 24px 0 18px; }
+.downloader-layout .platform { min-height: 52px; border-radius: 11px; background: #f7f9fe; }
+.downloader-layout .platform:hover { border-color: #7ca2ea; background: #edf4ff; }
+.downloader-layout .platform.active { background: #eaf2ff; }
+.downloader-layout label { margin-top: 8px; }
+.downloader-layout input { min-height: 54px; background: #fbfcff; }
+.downloader-layout button#process { min-height: 54px; }
+.downloader-layout .status { min-height: 1.5em; }
+.workflow-card { padding: 26px 23px; }
+.workflow-card h2 { font-size: 1.45rem; line-height: 1.2; letter-spacing: -.04em; margin: 6px 0 22px; }
+.workflow-steps { margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.workflow-steps li { position: relative; display: grid; gap: 1px; padding: 0 0 23px 42px; counter-increment: step; }
+.workflow-steps li:last-child { padding-bottom: 7px; }
+.workflow-steps li::before { content: counter(step); position: absolute; inset: 0 auto auto 0; display: grid; place-items: center; width: 29px; height: 29px; border-radius: 9px; background: #eaf2ff; color: var(--blue); font-weight: 800; }
+.workflow-steps li:not(:last-child)::after { content: ''; position: absolute; top: 34px; bottom: 5px; left: 14px; border-left: 1px solid #dce4f3; }
+.workflow-steps strong { font-size: .92rem; }
+.workflow-steps span { color: #596780; font-size: .85rem; line-height: 1.45; }
+.selected-guide { border-top: 1px solid #e3e8f3; margin-top: 12px; padding-top: 17px; }
+.selected-guide p { color: #52617a; font-size: .88rem; margin: 8px 0; }
+.selected-guide .selected-label, .selected-guide .pattern-label { color: var(--navy); font-weight: 750; }
+.selected-guide .pattern-label { font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 4px; }
+.selected-guide code { display: block; padding: 10px; border-radius: 9px; background: #f3f6fc; color: #194a9f; overflow-wrap: anywhere; font-size: .76rem; }
+.quiet-link { display: inline-block; margin-top: 16px; color: var(--blue); font-size: .86rem; font-weight: 700; text-underline-offset: 4px; }
+.downloader-layout .info { border-radius: 20px; box-shadow: 0 8px 25px #16265b08; }
+.platform-guide h2, .explore-tools h2 { margin: 7px 0 14px; font-size: clamp(1.5rem,2.5vw,2rem); }
+.platform-guide .guide-lead { color: #52617a; max-width: 760px; }
+.guide-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; margin-top: 24px; }
+.guide-grid section { padding: 20px; border: 1px solid #e0e7f4; border-radius: 14px; background: #f8faff; }
+.guide-grid h3 { font-size: 1rem; line-height: 1.25; margin: 0 0 10px; }
+.guide-grid p { margin: 0 0 12px; color: #52617a; font-size: .92rem; }
+.guide-grid p:last-child { margin-bottom: 0; }
+.guide-grid code { overflow-wrap: anywhere; color: #174f9f; }
+.guide-followup { margin-bottom: 0; }
+.downloader-layout .tool-links { grid-template-columns: repeat(auto-fit,minmax(min(100%,240px),1fr)); }
+.downloader-layout .tool-links a { display: grid; align-content: center; gap: 4px; padding: 15px; }
+.tool-links a span { color: #52617a; font-size: .82rem; font-weight: 400; line-height: 1.4; }
+.explore-tools > p { margin-bottom: 0; }
+@media (max-width: 920px) {
+  .public-workspace { grid-template-columns: minmax(0,1fr); }
+  .workflow-card { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 0 24px; }
+  .workflow-card > .section-kicker, .workflow-card h2, .workflow-card .quiet-link { grid-column: 1 / -1; }
+  .selected-guide { border-top: 0; border-left: 1px solid #e3e8f3; margin: 0; padding: 0 0 0 24px; }
+  .guide-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 650px) {
+  header { padding: 10px 16px; }
+  .nav { gap: 8px; }
+  .nav nav { gap: 2px 12px; }
+  .nav nav a { font-size: .82rem; }
+  .downloader-hero { padding: 38px 18px 92px; }
+  .hero-facts { gap: 6px; }
+  .hero-facts span { font-size: .72rem; }
+  .downloader-layout { margin-top: -52px; }
+  .workflow-card { display: block; padding: 22px; }
+  .selected-guide { border-left: 0; border-top: 1px solid #e3e8f3; margin-top: 12px; padding: 17px 0 0; }
+  .downloader-layout .platforms { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .downloader-layout .platform:last-child { grid-column: 1 / -1; }
+}
