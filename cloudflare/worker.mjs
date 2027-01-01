@@ -310,11 +310,10 @@ ${webAnalyticsTag(env)}
 <ol>
 <li>Open the public video and copy its link from the Share menu or the address bar.</li>
 <li>Open the downloader, choose your platform, paste one link, then select <strong>Process video</strong>.</li>
-<li>Select <strong>Download</strong> to start the 10-second countdown. For YouTube Shorts, choose an available quality.</li>
+<li>For YouTube Shorts, choose a quality if options are available. Select <strong>Download</strong> to start the 10-second countdown.</li>
 </ol>
 <h2>Choose a downloader by platform</h2>
 <ul>${links}</ul>
-<p>For Facebook Reels, choose Facebook in the main downloader.</p>
 <h2>Why did my link fail?</h2>
 <p>Check that the link opens a public video directly. Profile pages, private posts and deleted videos may fail. For YouTube, use a direct link with the <code>/shorts/</code> path.</p>
 <h2>Where is the downloaded file?</h2>
