@@ -106,7 +106,7 @@ function publicDownloaderPage(env,path='/'){
     const active=tool.platform===platform,label=tool.platform==='YouTube'?'YouTube Shorts':tool.platform;
     return '<button class="platform'+(active?' active':'')+'" aria-pressed="'+active+'" data-platform="'+tool.platform+'" data-label="'+escapePublicText(label)+'" data-summary="'+escapePublicText(tool.summary)+'" data-accepted="'+escapePublicText(tool.accepted)+'" data-result="'+escapePublicText(tool.result)+'">'+escapePublicText(label)+'</button>';
   }).join('');
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} | Klypza</title><meta name="description" content="${description}"><meta name="robots" content="index,follow,max-image-preview:large"><link rel="canonical" href="${canonical}"><meta property="og:type" content="website"><meta property="og:site_name" content="Klypza"><meta property="og:url" content="${canonical}"><meta property="og:title" content="${title} | Klypza"><meta property="og:description" content="${description}"><link rel="icon" href="/klypza-mark.svg" type="image/svg+xml"><link rel="stylesheet" href="/downloader.css?v=10"></head><body>
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} | Klypza</title><meta name="description" content="${description}"><meta name="robots" content="index,follow,max-image-preview:large"><link rel="canonical" href="${canonical}"><meta property="og:type" content="website"><meta property="og:site_name" content="Klypza"><meta property="og:url" content="${canonical}"><meta property="og:title" content="${title} | Klypza"><meta property="og:description" content="${description}"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="${title} | Klypza"><meta name="twitter:description" content="${description}"><link rel="icon" href="/klypza-mark.svg" type="image/svg+xml"><link rel="stylesheet" href="/downloader.css?v=10"></head><body>
   <header><div class="nav"><a class="brand" href="/"><img src="/klypza-mark.svg" width="36" height="36" alt="">Klypza</a><nav aria-label="Main navigation"><a href="/how-it-works">Help</a><a href="/faq">FAQ</a><a href="/supported-platforms">Platforms</a><a href="/site-policies">Policies</a></nav></div></header>
   <section class="hero downloader-hero"><div class="hero-content"><span class="section-kicker">PUBLIC VIDEO TOOLS</span><h1>${page?title:'Download supported public videos, one link at a time.'}</h1><p>${page?description:'Choose a platform, paste one public video link and review what is available. No account or subscription.'}</p><div class="hero-facts"><span>One link at a time</span><span>No account</span><span>Public videos only</span></div></div></section>
   <main class="wrap downloader-layout"><div class="public-workspace"><section class="tool" id="downloader"><div class="tool-heading"><span class="section-kicker">YOUR WORKSPACE</span><h2>Video downloader</h2><p id="downloadInstructions">Select the source of your video, then paste its direct public link.</p></div><noscript><p>Enable JavaScript in your browser to process and download a video.</p></noscript><div class="platforms" id="platforms" role="group" aria-label="Video platform">${platformButtons}</div>
@@ -291,6 +291,10 @@ function englishDownloadGuide(env) {
 <meta property="og:title" content="${title}">
 <meta property="og:description" content="${description}">
 <meta property="og:url" content="${canonical}">
+<meta property="og:site_name" content="Klypza">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="${title}">
+<meta name="twitter:description" content="${description}">
 <link rel="icon" href="/klypza-mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/downloader.css?v=5">
 ${webAnalyticsTag(env)}
